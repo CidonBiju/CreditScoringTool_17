@@ -6,21 +6,40 @@ Uses the Module 2 metrics profile to produce and explain the final
 credit score (300 to 850).
 """
 
+from math import isfinite
+from operator import itemgetter
+
 from ingestion.credit_applicant import CreditApplicant
 
 
 def rank_score_factors(score_breakdown: dict) -> dict:
-    """US-M3-01: Rank the top three positive and negative score factors.
+    """US-M3-01: Return up to three positive and three negative score factors.
 
-    Args:
-        score_breakdown: Points each metric added to or removed from
-            the score, e.g. {"dti": 40, "late_payments": -60}.
-
-    Returns:
-        {"top_positive": list, "top_negative": list}, three factors each,
-        ordered by impact.
+    Each non-blank factor name maps to signed points (an int or finite float).
+    The top_positive and top_negative lists contain (name, points) pairs,
+    strongest first. Equal points retain input order. Zero has no impact.
+    Raises ValueError for a malformed breakdown.
     """
-    raise NotImplementedError
+    if not isinstance(score_breakdown, dict):
+        raise ValueError("score_breakdown must be a dictionary")
+
+    positive = []
+    negative = []
+    for name, points in score_breakdown.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("factor names must be non-blank strings")
+        if type(points) not in (int, float):
+            raise ValueError("factor points must be numeric")
+        if isinstance(points, float) and not isfinite(points):
+            raise ValueError("factor points must be finite")
+        if points > 0:
+            positive.append((name, points))
+        elif points < 0:
+            negative.append((name, points))
+
+    positive.sort(key=itemgetter(1), reverse=True)
+    negative.sort(key=itemgetter(1))
+    return {"top_positive": positive[:3], "top_negative": negative[:3]}
 
 
 def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
