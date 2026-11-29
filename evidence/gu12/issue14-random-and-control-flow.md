@@ -1,6 +1,6 @@
 # Issue 14 weighting-profile test evidence
 
-Measured on Python 3.12.14 with coverage.py 7.10.7. The production function is the version in a8387c0. Each row measures only `apply_weighting_profile` in a separate test run.
+Measured on Python 3.12.14 with coverage.py 7.10.7. Each row measures only `apply_weighting_profile` in a separate test run.
 
 | Technique | Test methods | Executable lines | Branch outcomes |
 | --- | ---: | ---: | ---: |
