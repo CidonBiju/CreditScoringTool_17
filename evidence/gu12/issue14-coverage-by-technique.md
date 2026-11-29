@@ -1,6 +1,6 @@
 # Issue 14 · Weighting profile coverage by technique
 
-Tested revision `db447c1bc64fb60cc5d68c00e060826ea44892bc` on 26 November 2026 in a clean Linux checkout with Python 3.12.14 and coverage.py 7.10.7. Each run measured the function `scoring.credit_scoring.apply_weighting_profile` independently. All 15 test methods passed in the full gu12 discovery run.
+Tested revision on 26 November 2026 in a clean Linux checkout with Python 3.12.14 and coverage.py 7.10.7. Each run measured the function scoring.credit_scoring.apply_weighting_profile independently. All 15 test methods passed in the full gu12 discovery run.
 
 | Test package under gu12.test | Methods passed | Executable lines | Branch outcomes |
 |---|---:|---:|---:|
