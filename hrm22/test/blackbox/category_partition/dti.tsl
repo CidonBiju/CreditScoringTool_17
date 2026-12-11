@@ -1,0 +1,31 @@
+# TSL specification for calculate_dti (US-M2-01)
+
+# Input monthly_income
+Monthly income:
+    Zero or negative.    [error]
+    Positive.
+
+# Input income_type
+Income type:
+    Salaried.
+    Contract.
+    Self employed.
+    Unknown.    [error]
+
+# Inputs housing_payment, loan_payments, card_balance
+Debt values:
+    One is negative.    [error]
+    All zero.    [single]
+    Some positive.
+
+# Input card_min_payment
+Card minimum:
+    Missing.
+    Within balance.
+    Above balance.    [single]
+
+# Result
+DTI result:
+    Below 100.
+    Exactly 100.    [single]
+    Above 100.    [single]
