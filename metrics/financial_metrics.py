@@ -44,8 +44,37 @@ def calculate_dti(monthly_income: float, income_type: str,
         ValueError: If income is not positive, a debt value is negative
             or the income type is unknown.
     """
-    raise NotImplementedError
+    if monthly_income <= 0:
+        raise ValueError("monthly_income must be greater than 0")
+    if housing_payment < 0:
+        raise ValueError("housing_payment cannot be negative")
+    if loan_payments < 0:
+        raise ValueError("loan_payments cannot be negative")
+    if card_balance < 0:
+        raise ValueError("card_balance cannot be negative")
 
+    if income_type == "self_employed":
+        adjusted_income = monthly_income * 0.85
+    elif income_type == "contract":
+        adjusted_income = monthly_income * 0.90
+    elif income_type != "salaried":
+        raise ValueError(f"Unknown income_type: {income_type}")
+    else:
+        adjusted_income = monthly_income
+
+    if card_balance > 0 and card_min_payment == 0:
+        card_min_payment = card_balance * 0.03
+    if card_min_payment > card_balance:
+        card_min_payment = card_balance
+
+    total_debt = housing_payment + loan_payments + card_min_payment
+    if total_debt == 0:
+        return 0.0
+
+    dti = total_debt / adjusted_income * 100
+    if dti > 100:
+        return 100.0
+    return round(dti, 2)
 
 def calculate_overall_utilisation(accounts: list) -> dict:
     """US-M2-02: Calculate overall credit utilisation of revolving accounts.
