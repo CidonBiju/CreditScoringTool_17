@@ -76,21 +76,48 @@ def calculate_dti(monthly_income: float, income_type: str,
         return 100.0
     return round(dti, 2)
 
+REVOLVING_TYPES = ("credit_card", "store_card", "overdraft")
+
+
 def calculate_overall_utilisation(accounts: list) -> dict:
-    """US-M2-02: Calculate overall credit utilisation of revolving accounts.
+    """US-M2-02: Overall utilisation across open revolving accounts."""
+    if not accounts:
+        return {"utilisation": None, "over_limit_accounts": 0}
 
-    Args:
-        accounts: List of account dicts with keys "id", "type",
-            "balance", "limit" and "status".
+    total_balance = 0.0
+    total_limit = 0.0
+    over_limit = 0
+    revolving = 0
+    invalid = 0
 
-    Returns:
-        {"utilisation": float or None, "over_limit_accounts": int}
+    for account in accounts:
+        if account["status"] == "closed":
+            continue
+        if account["type"] not in REVOLVING_TYPES:
+            continue
+        revolving += 1
+        limit = account["limit"]
+        if limit <= 0:
+            invalid += 1
+            continue
+        balance = account["balance"]
+        if balance < 0:
+            balance = 0
+        if balance > limit:
+            over_limit += 1
+        total_balance += balance
+        total_limit += limit
 
-    Raises:
-        ValueError: If revolving accounts exist but all have invalid limits.
-    """
-    raise NotImplementedError
+    if revolving > 0 and invalid == revolving:
+        raise ValueError("no revolving account has a valid limit")
+    if total_limit == 0:
+        return {"utilisation": None, "over_limit_accounts": over_limit}
 
+    utilisation = total_balance / total_limit * 100
+    if utilisation > 100:
+        utilisation = 100.0
+    return {"utilisation": round(utilisation, 2),
+            "over_limit_accounts": over_limit}
 
 def evaluate_payment_history(payment_records: list) -> dict:
     """US-M2-04: Score payment consistency, weighting recent months more.
