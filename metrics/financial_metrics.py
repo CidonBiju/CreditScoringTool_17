@@ -120,18 +120,36 @@ def calculate_overall_utilisation(accounts: list) -> dict:
             "over_limit_accounts": over_limit}
 
 def evaluate_payment_history(payment_records: list) -> dict:
-    """US-M2-04: Score payment consistency, weighting recent months more.
+    """US-M2-03: Weighted payment consistency score (newest month first)."""
+    if not payment_records:
+        return {"consistency_score": None, "severe_events": 0}
 
-    Args:
-        payment_records: List of payment status codes, newest month first.
+    earned = 0.0
+    possible = 0.0
+    severe = 0
 
-    Returns:
-        {"consistency_score": float or None, "severe_events": int}
+    for month, status in enumerate(payment_records[:72]):
+        if month < 12:
+            weight = 2
+        else:
+            weight = 1
 
-    Raises:
-        ValueError: If a record is not a known payment status code.
-    """
-    raise NotImplementedError
+        if status == "NO_PAYMENT_DUE":
+            continue
+        if status == "ON_TIME":
+            earned += weight
+        elif status == "LATE_30":
+            earned += weight / 2
+        elif status in ("MISSED", "DEFAULT"):
+            severe += 1
+        elif status not in ("LATE_60", "LATE_90"):
+            raise ValueError(f"Unknown payment status: {status}")
+        possible += weight
+
+    if possible == 0:
+        return {"consistency_score": None, "severe_events": severe}
+    return {"consistency_score": round(earned / possible * 100, 2),
+            "severe_events": severe}
 
 
 # ---------------------------------------------------------------------------
