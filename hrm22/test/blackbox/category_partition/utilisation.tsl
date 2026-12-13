@@ -1,0 +1,31 @@
+# TSL specification for calculate_overall_utilisation (US-M2-02)
+
+# Input accounts
+Account list:
+    Empty.    [single]
+    Not empty.
+
+Account status:
+    Open.
+    Closed.
+
+Account type:
+    Revolving.    [property revolving]
+    Loan or mortgage.
+
+Limit:
+    Zero or negative.    [if revolving] [property invalid]
+    Positive.    [if revolving]
+
+Balance:
+    Negative.    [if revolving] [single]
+    Zero.    [if revolving]
+    Within limit.    [if revolving]
+    Above limit.    [if revolving]
+
+# Result
+Utilisation result:
+    None.
+    Below 100.
+    Capped at 100.    [single]
+    All revolving invalid.    [error]
