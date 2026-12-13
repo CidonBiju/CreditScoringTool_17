@@ -1,0 +1,30 @@
+# TSL specification for evaluate_payment_history (US-M2-03)
+
+# Input payment_records (newest month first)
+Record list:
+    Empty.    [single]
+    Not empty.
+
+Number of records:
+    Up to 12.
+    13 to 72.
+    More than 72.    [single]
+
+Status code:
+    ON_TIME.
+    LATE_30.
+    LATE_60 or LATE_90.
+    MISSED or DEFAULT.    [property severe]
+    NO_PAYMENT_DUE.
+    Unknown.    [error]
+
+# Result
+Score:
+    None.
+    100.    [single]
+    Between 0 and 100.
+    0.    [single]
+
+Severe events:
+    Zero.
+    One or more.    [if severe]
