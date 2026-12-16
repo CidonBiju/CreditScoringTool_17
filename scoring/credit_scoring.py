@@ -177,13 +177,53 @@ def recalculate_score(applicant: CreditApplicant,
 
 
 def generate_score_summary(score: int, factors: dict) -> str:
-    """US-M3-09: Explain the score in plain English for the applicant.
+    """US-M3-09: Explain the final score using the output of rank_score_factors.
 
-    Args:
-        score: The final credit score.
-        factors: The result of rank_score_factors().
-
-    Returns:
-        A short plain-English summary of why the score is what it is.
+    Keep the supplied order within each group. The ranked list can omit
+    smaller factors, so its contributions cannot reconstruct the final score.
+    Reject invalid scores and malformed or incorrectly signed entries.
     """
-    raise NotImplementedError
+    if type(score) is not int or not 300 <= score <= 850:
+        raise ValueError("score must be an integer between 300 and 850")
+    if not isinstance(factors, dict):
+        raise ValueError("factors must be a dictionary")
+
+    labels = {
+        "payment history": "Your payment history",
+        "": "Another factor",
+        "dti": "Your debt relative to your income",
+        "utilisation": "The share of your credit limit you used",
+    }
+    sentences = [f"Your credit score is {score}."]
+    for group, verb in (("top_positive", "raised"), ("top_negative", "lowered")):
+        entries = factors.get(group)
+        if not isinstance(entries, list) or len(entries) > 3:
+            raise ValueError(f"{group} must be a list of up to three factors")
+
+        for entry in entries:
+            if not isinstance(entry, tuple) or len(entry) != 2:
+                raise ValueError("Each factor must be a (name, points) pair")
+            name, points = entry
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError("Factor names must be non-blank strings")
+            if type(points) not in (int, float) or (
+                isinstance(points, float) and not isfinite(points)
+            ):
+                raise ValueError("Points must be finite numbers")
+            if points == 0 or (points > 0) != (group == "top_positive"):
+                raise ValueError(f"Incorrect sign for {group}")
+
+            label = " ".join(name.replace("_", " ").split())
+            subject = labels.get(label, f"Your {label}")
+            amount = abs(points)
+            if amount < 0.01:
+                change = "less than 0.01 points"
+            else:
+                number = str(round(amount, 2)).removesuffix(".0")
+                unit = "point" if number == "1" else "points"
+                change = f"{number} {unit}"
+            sentences.append(f"{subject} {verb} your score by {change}.")
+
+    if len(sentences) == 1:
+        sentences.append("No factors raised or lowered your score.")
+    return " ".join(sentences)
