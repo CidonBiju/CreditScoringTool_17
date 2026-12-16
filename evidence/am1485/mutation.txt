@@ -1,0 +1,1 @@
+Total mutants tested: 11 | Killed: 11 | Survived: 0

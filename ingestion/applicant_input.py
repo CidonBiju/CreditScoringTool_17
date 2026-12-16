@@ -5,6 +5,7 @@ Owner: Ashvin. User stories US-M1-01 to US-M1-04.
 
 from ingestion.credit_applicant import CreditApplicant
 import re
+import math
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     """US-M1-01: Capture a new applicant's name, ID and age via text prompts.
@@ -124,6 +125,31 @@ def validate_personal_info(name: str, applicant_id: str, age: int) -> list:
     return errors
 
 
+def _prompt_amount(prompt_text: str, allow_zero: bool = True, max_attempts: int = 5) -> float:
+    """Read a finite non-negative number from input(), re-prompting on invalid text."""
+    for attempt in range(1, max_attempts + 1):
+        raw_value = input(prompt_text)
+        cleaned = raw_value.strip() if isinstance(raw_value, str) else ""
+
+        try:
+            amount = float(cleaned)
+        except ValueError:
+            print("Please enter a valid numeric amount.")
+            if attempt < max_attempts:
+                print(f"Try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        if not math.isfinite(amount) or amount < 0 or (not allow_zero and amount == 0):
+            print("Amount must be a finite non-negative number.")
+            if attempt < max_attempts:
+                print(f"Try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        return round(amount, 2)
+
+    raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
+
+
 def input_financial_data() -> dict:
     """US-M1-03: Collect debts, incomes and credit limits in a text loop.
 
@@ -133,6 +159,43 @@ def input_financial_data() -> dict:
     Returns:
         A dict of the entered financial data.
     """
+    monthly_income = _prompt_amount("Enter monthly income (£): ")
+    monthly_expenses = _prompt_amount("Enter monthly expenses (£): ")
+    total_debt = _prompt_amount("Enter total existing debt (£): ")
+    credit_limit = _prompt_amount("Enter total credit limit (£): ")
+    current_balance = _prompt_amount("Enter current credit balance (£): ")
+
+    # Optional text loop to record individual credit/debt accounts until 'done'
+    accounts: list[dict] = []
+    while True:
+        label_raw = input("Enter account name to add (or 'done' to finish): ")
+        label = " ".join(label_raw.strip().split()) if isinstance(label_raw, str) else ""
+
+        if not label:
+            print("Account name cannot be blank. Type 'done' to finish.")
+            continue
+
+        if label.lower() == "done":
+            break
+
+        acc_limit = _prompt_amount(f"Enter credit limit for {label} (£): ")
+        acc_balance = _prompt_amount(f"Enter current balance for {label} (£): ")
+        accounts.append(
+            {
+                "name": label,
+                "credit_limit": acc_limit,
+                "current_balance": acc_balance,
+            }
+        )
+
+    return {
+        "monthly_income": monthly_income,
+        "monthly_expenses": monthly_expenses,
+        "total_debt": total_debt,
+        "credit_limit": credit_limit,
+        "current_balance": current_balance,
+        "accounts": accounts,
+    }
 
 
 
