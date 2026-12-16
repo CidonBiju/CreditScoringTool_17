@@ -207,11 +207,3 @@ Reproduction
 Use the commands in verification.txt from the repository root. The
 coverage tracer is standard-library-only and the evidence run used
 CPython 3.12. Pytest is used for the existing project regression command.
-
-AI usage disclosure for adaptation
-
-I used OpenAI Codex to inspect the repository, implement US-M4-02, design
-and run the six test suites, calculate and check cyclomatic complexity,
-prepare the evidence, and carry out the Git workflow. The test outputs
-are from actual local runs. I will review the generated work and be
-prepared to explain the validation rules, execution paths and results.
