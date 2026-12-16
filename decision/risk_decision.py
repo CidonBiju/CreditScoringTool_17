@@ -59,18 +59,42 @@ def classify_risk_category(credit_score: int,
     return "Prime"
 
 
-def validate_application(credit_score: int, loan_request: dict) -> list:
+def validate_application(
+    credit_score: object,
+    loan_request: object,
+) -> list[str]:
     """US-M4-02: Validate the score and loan application before assessment.
 
     Args:
-        credit_score: Final credit score.
-        loan_request: Dict with keys "amount", "term_months" and
-            "purpose".
+        credit_score: Final integer credit score from 300 to 850.
+        loan_request: Dict with a positive finite GBP "amount", a positive
+            integer "term_months", and a non-blank string "purpose".
 
     Returns:
-        A list of error messages; an empty list means the data is valid.
+        A list of error messages in field order. An empty list means the
+        inputs are valid. Malformed inputs are reported as list entries.
     """
-    raise NotImplementedError
+    errors = []
+    if type(credit_score) is not int or credit_score not in range(300, 851):
+        errors.append("Credit score must be an integer from 300 to 850.")
+
+    if not isinstance(loan_request, dict):
+        errors.append("Loan request must be a dictionary.")
+        return errors
+
+    amount = loan_request.get("amount")
+    if type(amount) not in (int, float) or not 0 < amount < float("inf"):
+        errors.append("Loan amount must be a positive finite number.")
+
+    term_months = loan_request.get("term_months")
+    if type(term_months) is not int or term_months <= 0:
+        errors.append("Loan term must be a positive integer in months.")
+
+    purpose = loan_request.get("purpose")
+    if not isinstance(purpose, str) or not purpose.strip():
+        errors.append("Loan purpose must be a non-blank string.")
+
+    return errors
 
 
 def requires_manual_review(credit_score: int, risk_category: str,

@@ -1,0 +1,217 @@
+US-M4-02 Lending Input Validation
+Student 239061722
+Issue https://github.com/CidonBiju/CreditScoringTool_17/issues/3
+
+As a loan officer, I want to validate the credit score and loan application
+information before assessing eligibility, so that invalid or incomplete data
+cannot result in an incorrect lending decision.
+
+Acceptance and interface
+
+- The existing validate_application(score, request) returns [] for valid
+  inputs and an ordered list of field errors otherwise.
+- A malformed request produces one request error after any score error.
+  A dictionary is checked for all three required fields in order.
+- The function leaves the inputs alone and performs no assessment.
+- The function has CC >= 10 and all six test techniques execute independently.
+- The classifier and teammates' implementations are preserved and regression
+  tested. End-to-end flow through the terminal awaits upstream integration.
+
+Validation rules and sources
+
+Field       Rule and project source
+Score       Exact integer 300-850 inclusive. README, Module 3 score contract
+            and US-M4-01 define the same range.
+Request     dict with amount, term_months and purpose. US-M4-02 stub.
+Amount      Positive finite int or float in GBP. The loan interfaces use a
+            monetary amount; no product maximum or minimum GBP increment is
+            defined. NaN and infinities fail the ordered comparisons.
+Term        Positive whole months. The stub and US-M4-05 use term_months;
+            the project defines no maximum duration.
+Purpose     Nonblank text. The stub requires purpose and has no allowlist.
+            Surrounding whitespace is tolerated and the input is preserved.
+
+Missing fields and explicit None are invalid for these required inputs.
+Extra keys are ignored. Exact numeric types exclude booleans, which Python
+otherwise treats as integers. The agreed optional utilisation value None
+belongs to US-M4-01's metrics profile. Income belongs to CreditApplicant
+and Module 2's DTI calculation, and DTI and utilisation are derived by
+Module 2 and validated by the classifier. None of those fields is in this
+story's established two-argument interface. The score comes from Module 3.
+The menu, profile builder and score recalculation are still stubs on the
+starting revision. No orchestration caller is added in US-M4-02.
+
+Control-flow graph (manual source analysis)
+
+01 Initialise errors (entry)                           -> 02
+02 J1 Score type is exactly int                        -> 03 T, 04 F
+03 J2 Score is in range 300-850                        -> 05 T, 04 F
+04 Append score error                                 -> 05
+05 J3 Loan request is a dict                           -> 08 T, 06 F
+06 Append request error                               -> 07
+07 Return accumulated errors                          -> 22
+08 Read amount                                        -> 09
+09 J4 Amount type is int or float                      -> 10 T, 12 F
+10 J5 0 < amount                                      -> 11 T, 12 F
+11 J6 Amount < positive infinity                       -> 13 T, 12 F
+12 Append amount error                                -> 13
+13 Read term                                          -> 14
+14 J7 Term type is exactly int                         -> 15 T, 16 F
+15 J8 Term > 0                                        -> 17 T, 16 F
+16 Append term error                                  -> 17
+17 Read purpose                                       -> 18
+18 J9 Purpose is a string                             -> 19 T, 20 F
+19 J10 Trimmed purpose is non-empty                    -> 21 T, 20 F
+20 Append purpose error                               -> 21
+21 Return accumulated errors                          -> 22
+22 Common exit                                        -> end
+
+There are 10 binary decision points and one connected component. There are
+22 nodes and 31 directed edges. V(G) = E - N + 2P = 31 - 22 + 2(1) = 11.
+The automated trace runner confirms 10 compiled conditional jumps and rank
+11 across the observed basis paths. Opcode next/jump means fall-through or
+branch target; the direction depends on the instruction, while T/F above
+refer to the stated mathematical predicate. Source-only tools that collapse
+compound conditions can give a smaller count. The coursework convention
+counts each executable short-circuit predicate as a separate decision.
+
+Independent paths (control-flow test order)
+
+The baseline uses S=750, A=1000.0, T=12, P="Car" and a dictionary R.
+Change one item at a time. Follow the graph with the changed condition;
+7 and 21 are the two exits into 22. Raw predicate signatures are preserved
+in verification.txt in this order.
+
+Path   Change from baseline     First distinguishing edge    Expected
+1      None                     valid path                   []
+2      S=None                   02 -> 04                     Score error
+3      S=299                    03 -> 04                     Score error
+4      R=None                   05 -> 06                     Request error
+5      A=True                   09 -> 12                     Amount error
+6      A=0                      10 -> 12                     Amount error
+7      A=+infinity              11 -> 12                     Amount error
+8      T=True                   14 -> 16                     Term error
+9      T=0                      15 -> 16                     Term error
+10     P=None                   18 -> 20                     Purpose error
+11     P=" "                    19 -> 20                     Purpose error
+
+All individual edges are feasible. Paths that test range after failing type
+validation, or test request fields after the malformed-request return, are
+infeasible under short-circuit execution. Rank uses branch-edge vectors over
+GF(2) and elimination by XOR, following the US-M4-01 convention.
+
+Black-box case tables
+
+Suite          Concrete inputs or partitions                  Expected
+Specification  Valid request, padded text, extra key          []
+Specification  None, bool, string or float score               Score error
+Specification  None or list request                           Request error
+Specification  Missing fields or empty dictionary             Corresponding field errors
+Specification  Bool, string, None, NaN or +/-infinity amount   Amount error
+Specification  Bool, float, NaN or infinity term               Term error
+Specification  None, list, empty or whitespace purpose       Purpose error
+Specification  Several invalid values in one request          Errors in score/amount/term/purpose order
+Random-based   Seed 402, 250 generated requests                Expected errors from chosen input partitions
+Boundary       Scores 299/300/301 and 849/850/851              Invalid at 299 and 851
+Boundary       +/- smallest positive float and zero            Negative and zero invalid
+Boundary       Largest finite float, infinity, 10**400        Infinity invalid
+Boundary       Terms 0/1/2 and 10**6                          Zero invalid
+
+Specification also checks that request contents are preserved. The random
+generator starts with a valid record and chooses mutations from disjoint,
+known-invalid partitions. It builds expected errors from selected mutations.
+All individual values and expected lists are in the executable suites.
+
+Symbolic execution tree (manual derivation)
+
+Let S be score, R request, A amount, T term, and P purpose. Let B be the
+error list coming into each subtree. The tree below uses shared suffixes
+A-stage, T-stage and P-stage to avoid repeating equivalent subtrees.
+Solving a path means conjoining constraints along the selected route.
+
+Root
+|- S not exact int or S outside [300,850] -> add score -> R-stage
+`- S exact int in [300,850] -> R-stage
+R-stage
+|- R not dict -> return B + [request error]
+`- R dict -> A-stage
+A-stage
+|- A nonnumeric -> add amount -> T-stage
+|- A numeric and not (A > 0) -> add amount -> T-stage
+|- A numeric, A > 0 and not (A < infinity) -> add amount -> T-stage
+`- A numeric and 0 < A < infinity -> T-stage
+T-stage
+|- T not exact int -> add term -> P-stage
+|- T exact int and T <= 0 -> add term -> P-stage
+`- T exact int and T > 0 -> P-stage
+P-stage
+|- P not string -> return B + [purpose error]
+|- P string with empty strip(P) -> return B + [purpose error]
+`- P string with nonempty strip(P) -> return B
+
+Witness  Non-baseline constraints and solution          Expected
+S1       All valid, score at lower edge S=300           []
+S2       Integer S < 300, R not dict: S=299, R=None     Score + request
+S3       S not int, A numeric <= 0: S="300", A=-1       Score + amount
+S4       A >= infinity, T integer <= 0: A=inf, T=0      Amount + term
+S5       T not int, strip(P) empty: T=1.0, P=" "        Term + purpose
+S6       P not string: P=None                           Purpose
+
+All unmentioned fields satisfy the valid baseline constraints. The actual
+checks also report NaN through the negation of the lower comparison. The
+tree is solved by hand and the witnesses run as executable subtests.
+
+Concolic execution (traced)
+
+Start from the valid baseline and record its ten decisions. For each Jn,
+preserve the observed prefix J1 through J(n-1), negate Jn, and substitute
+the following witness. Re-run and assert the exact common prefix and
+opposite predicate outcome. The runner records the seed and all follow-up
+traces in order, with path 1 as the seed and paths 2-11 as C1-C10.
+
+Iteration   Target   Change                         Expected
+C1          J1       S=None                         Score error
+C2          J2       S=851                          Score error
+C3          J3       R=[]                           Request error
+C4          J4       A=True                         Amount error
+C5          J5       A=0                            Amount error
+C6          J6       A=+infinity                    Amount error
+C7          J7       T=True                         Term error
+C8          J8       T=0                            Term error
+C9          J9       P=None                         Purpose error
+C10         J10      P=" "                          Purpose error
+
+Each iteration contributes a new edge against the previously observed
+traces. The seed assertions run before the ten parameterized follow-ups.
+
+Actual results
+
+Technique        Cases passed/failed   Statements   Branches
+Specification    27/0                  16/16        19/20
+Random-based     250/0                 14/16        15/20
+Boundary         16/0                  13/16        14/20
+Control-flow     11/0                  16/16        20/20
+Symbolic         6/0                   16/16        19/20
+Concolic         10/0 + passing seed   16/16        20/20
+Combined         320/0 + passing seed  16/16        20/20
+
+The combined run has 8 unittest methods and 321 validator executions.
+Exact uncovered source lines and opcode edges appear under each technique
+in verification.txt. Combined coverage has no uncovered lines or edges.
+Full repository regression passed 285 tests and 1,873 subtests. The
+isolated US-M4-01 run passed 13 tests and 1,104 subtests. The pre-change
+suite passed 277 tests and 1,553 subtests.
+
+Reproduction
+
+Use the commands in verification.txt from the repository root. The
+coverage tracer is standard-library-only and the evidence run used
+CPython 3.12. Pytest is used for the existing project regression command.
+
+AI usage disclosure for adaptation
+
+I used OpenAI Codex to inspect the repository, implement US-M4-02, design
+and run the six test suites, calculate and check cyclomatic complexity,
+prepare the evidence, and carry out the Git workflow. The test outputs
+are from actual local runs. I will review the generated work and be
+prepared to explain the validation rules, execution paths and results.
