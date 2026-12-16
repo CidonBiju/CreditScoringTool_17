@@ -73,5 +73,5 @@ Run the applicant explanation tests for both weighting profiles and all six test
 python -m unittest discover -s gu12 -t . -p "test_simplified_summary.py" -v
 ```
 
-[Testing guide and symbolic tree](evidence/gu12/issue19-simplified-summary.md) includes
+The [testing guide](evidence/gu12/issue19-simplified-summary.md) includes
 per-technique commands, coverage instructions, expected outputs and the outstanding menu check.

@@ -22,11 +22,7 @@ The score scale is 300–850 inclusive. The summary trusts the ranking order. It
 
 ## Symbolic execution
 
-[Editable tree](issue19-symbolic-tree.drawio) · [Full-size PNG](issue19-symbolic-tree.png)
-
-![Symbolic execution of generate_score_summary](issue19-symbolic-tree.png)
-
-The tree expands one iteration using symbolic score s, ranking F, group g, entry (k, x) and sentence count n excluding the score. Start with n = 0. Visit the positive list then the negative list. Each has 0–3 entries, so a successful path visits at most six entries. Follow B once per entry, increment n and continue. An error terminates the entire call, even after a valid prefix. C handles exhaustion. The table gives path classes, with compound guards grouped by outcome.
+Let s be the score, F the ranked factors, g the current group and (k, x) a factor and its signed points. Let n count the explanations appended after the score sentence. Start with n = 0. Visit the positive list and then the negative list. Each contains at most three entries. For each valid entry, follow P1, P2 or P3, append the explanation and increment n. An error ends the call immediately, even after a valid prefix. Once both groups are exhausted, return the score and explanations, using P0 if n = 0.
 
 For error Ei, conjoin all preceding applicable successful guards with the condition below. Unless specified, use s = 575, both lists empty and put the witness in the positive list. A valid name is a non-blank string. A valid number has exact type int or finite float, excluding bool. For a valid entry, x > 0 in the positive list or x < 0 in the negative list.
 
