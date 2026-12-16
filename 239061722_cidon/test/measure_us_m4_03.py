@@ -1,4 +1,4 @@
-"""Measure validator-only statements, conditional edges and observed paths."""
+"""Measure manual-review-only statements, conditional edges and observed paths."""
 
 import ast
 import inspect
