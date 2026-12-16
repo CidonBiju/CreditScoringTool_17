@@ -1,0 +1,134 @@
+US-M4-02 Lending Input Validation
+Issue https://github.com/CidonBiju/CreditScoringTool_17/issues/3
+Captured with Python 3.12
+
+Pre-change full repository baseline
+> py -3.12 -B -m pytest -q -p no:cacheprovider
+................................................................. [ 23%]
+.......................................... [ 38%]
+.......................................... [ 53%]
+........................................................................ [ 79%]
+........................................................                                           [100%]
+277 passed, 1553 subtests passed in 1.98s
+
+US-M4-02 per-technique and combined coverage
+> py -3.12 -B -m 239061722_cidon.test.measure_us_m4_02
+Conditional predicates: 10
+
+blackbox.specification
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+Cases passed/failed (subtests): 27/0
+Validator executions: 27
+Statements: 16/16
+Branches: 19/20
+Missing statement lines: []
+Missing branch edges: [(2, 'next')]
+
+blackbox.random_based
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.028s
+
+OK
+Cases passed/failed (subtests): 250/0
+Validator executions: 250
+Statements: 14/16
+Branches: 15/20
+Missing statement lines: [82, 83]
+Missing branch edges: [(3, 'next'), (4, 'jump'), (6, 'next'), (7, 'jump'), (9, 'jump')]
+
+blackbox.boundary_value
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+Cases passed/failed (subtests): 16/0
+Validator executions: 16
+Statements: 13/16
+Branches: 14/20
+Missing statement lines: [82, 83, 95]
+Missing branch edges: [(1, 'jump'), (3, 'next'), (4, 'jump'), (7, 'jump'), (9, 'jump'), (10, 'next')]
+
+whitebox.control_flow
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK
+Cases passed/failed (subtests): 11/0
+Validator executions: 11
+Statements: 16/16
+Branches: 20/20
+Missing statement lines: []
+Missing branch edges: []
+Independent observed paths: 11/11
+Path 1: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 2: ((1, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 3: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 4: ((1, 'next'), (2, 'jump'), (3, 'next'))
+Path 5: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 6: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 7: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 8: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'jump'), (9, 'next'), (10, 'jump'))
+Path 9: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'next'), (9, 'next'), (10, 'jump'))
+Path 10: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'))
+Path 11: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'next'))
+
+whitebox.symbolic_execution
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+Cases passed/failed (subtests): 6/0
+Validator executions: 6
+Statements: 16/16
+Branches: 19/20
+Missing statement lines: []
+Missing branch edges: [(4, 'jump')]
+
+whitebox.concolic
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK
+Cases passed/failed (subtests): 10/0
+Validator executions: 11
+Statements: 16/16
+Branches: 20/20
+Missing statement lines: []
+Missing branch edges: []
+Path 1: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 2: ((1, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 3: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 4: ((1, 'next'), (2, 'jump'), (3, 'next'))
+Path 5: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 6: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 7: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'))
+Path 8: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'jump'), (9, 'next'), (10, 'jump'))
+Path 9: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'next'), (9, 'next'), (10, 'jump'))
+Path 10: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'))
+Path 11: ((1, 'next'), (2, 'jump'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'next'))
+
+Combined statements: 16/16
+Combined branches: 20/20
+Combined missing statement lines: []
+Combined missing branch edges: []
+
+US-M4-01 isolated regression
+> py -3.12 -B -m pytest -q -p no:cacheprovider 239061722_cidon -k us_m4_01
+.............                                    [100%]
+13 passed, 8 deselected, 1104 subtests passed in 0.31s
+
+Full repository regression with US-M4-02
+> py -3.12 -B -m pytest -q -p no:cacheprovider
+............................................................................................................................................................................................. [ 66%]
+........................................................................ [ 91%]
+........................   [100%]
+285 passed, 1873 subtests passed in 1.62s
