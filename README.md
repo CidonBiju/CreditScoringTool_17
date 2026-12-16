@@ -65,7 +65,13 @@ One member's tests only:
 python -m unittest discover -s <student_id> -t . -v
 ```
 
-Commands for each testing technique and for coverage will be added as the
-tests are written.
+### Simplified Summary (#19)
 
+Run the applicant explanation tests for both weighting profiles and all six testing techniques.
 
+```sh
+python -m unittest discover -s gu12 -t . -p "test_simplified_summary.py" -v
+```
+
+[Testing guide and symbolic tree](evidence/gu12/issue19-simplified-summary.md) includes
+per-technique commands, coverage instructions, expected outputs and the outstanding menu check.
