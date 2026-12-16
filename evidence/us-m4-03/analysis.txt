@@ -1,0 +1,211 @@
+US-M4-03 Manual Review Assessment
+Student 239061722
+Issue https://github.com/CidonBiju/CreditScoringTool_17/issues/4
+Starting revision 38900d8 (merged PR #48)
+
+Story and acceptance criteria
+
+A loan officer needs review flags and reasons for borderline or exceptional
+cases before a final lending decision. The function accepts the existing score,
+category, metrics profile and request arguments. It returns (False, []) for
+a clean input and (True, reasons) when further review is indicated. Reasons
+are accumulated in validation, score, category and metrics order. Neither
+the input dictionaries nor the earlier stories are modified.
+
+Rules, sources and assumptions
+
+- Reuse US-M4-02 errors for malformed loan inputs and scores. That function
+  already checks amount, whole months, purpose, and the 300-850 score range.
+- Flag exact integer 600, 650 or 700. These are existing US-M4-01 cutoffs.
+  Issue #4 asks for borderline review but gives no width for a margin.
+  Reviewing exactly at those cutoffs is this story's interpretation.
+- Flag High Risk and missing or unrecognised categories. US-M4-01 declares
+  Prime, Near Prime, Subprime and High Risk. A different valid category
+  alone does not supply a reason. The supplied category is not recalculated.
+- Flag a missing/malformed profile, any reported data_issues, or an explicit
+  thin_file flag. The latter two keys are documented outputs of
+  build_metrics_profile() in metrics/financial_metrics.py. An omitted
+  optional metadata field supplies no reason.
+- Module 2 calculate_overall_utilisation() supplies utilisation and
+  over_limit_accounts. US-M4-01 consumes the same utilisation key nested
+  below overall_utilisation. Distinguish a missing key/section, explicit
+  None, and malformed supplied values. Follow the classifier's exact
+  int/float and 0..100 inclusive checks, which exclude bool, NaN and infinity.
+- Check the optional count independently if the utilisation section is a
+  dictionary. A positive count indicates an exception, a negative or non-int
+  count indicates invalid data, and omission defaults to zero for compatibility
+  with existing classifier fixtures.
+- Referral rules are assumptions for this story, based on issue #4 and
+  the above contracts. No loan eligibility, affordability or pricing rules
+  are introduced. A missing/unreadable utilisation section provides no count
+  to examine. This assessment does not certify all Module 2 metrics.
+
+Manual numbered control-flow graph
+
+ 1 Call validate_application and initialise reasons -> 2
+ 2 J1 Score is exact int                           -> 3 T, 5 F
+ 3 J2 Score equals 600, 650 or 700                 -> 4 T, 5 F
+ 4 Append cutoff reason                            -> 5
+ 5 J3 Category unrecognised                        -> 6 T, 7 F
+ 6 Append category reason                          -> 9
+ 7 J4 Category is High Risk                        -> 8 T, 9 F
+ 8 Append High Risk reason                         -> 9
+ 9 J5 Profile is a dictionary                      -> 12 T, 10 F
+10 Append invalid profile reason                   -> 11
+11 Return (True, reasons)                          -> 35
+12 J6 Profile reports data issues                  -> 13 T, 14 F
+13 Append data-issues reason                       -> 14
+14 J7 Thin-file flag is True                       -> 15 T, 16 F
+15 Append thin-file reason                         -> 16
+16 Read overall_utilisation section                -> 17
+17 J8 Section is a dictionary                      -> 18 T, 20 F
+18 J9 Utilisation key is missing                   -> 19 T, 21 F
+19 Append missing-utilisation reason (key)         -> 28
+20 Append missing-utilisation reason (section)     -> 34
+21 Read supplied utilisation                       -> 22
+22 J10 Utilisation is None                         -> 23 T, 24 F
+23 Append unknown-utilisation reason               -> 28
+24 J11 Utilisation exact type is int or float      -> 25 T, 27 F
+25 J12 Utilisation >= 0                            -> 26 T, 27 F
+26 J13 Utilisation <= 100                          -> 28 T, 27 F
+27 Append invalid-utilisation reason               -> 28
+28 Read over-limit account count, default zero     -> 29
+29 J14 Count is exact int                          -> 30 T, 31 F
+30 J15 Count < 0                                   -> 31 T, 32 F
+31 Append invalid-count reason                     -> 34
+32 J16 Count > 0                                   -> 33 T, 34 F
+33 Append over-limit reason                        -> 34
+34 Return (bool(reasons), reasons)                 -> 35
+35 Common exit                                     -> end
+
+N = 35; E = 50; P = 1; decision points = 16.
+V(G) = E - N + 2P = 50 - 35 + 2(1) = 17.
+The T/F labels refer to the stated predicates. On Python 3.12 the tracer
+records compiled jump or fall-through edges, counting executable
+short-circuit conditions separately. It confirms 16 predicates and rank 17
+for the basis. The graph treats the existing validator as one call node.
+This is intraprocedural coverage. It does not count its internal branches.
+Every edge is feasible. Type-failure paths skip guarded comparisons, and
+a non-dictionary section cannot reach the count check. Missing utilisation
+inside a dictionary does reach the count check.
+
+Independent paths and concolic iterations
+
+Baseline S=750, C=Prime, valid request, profile dictionary without data
+issues or thin-file flag, utilisation U=25, count N=0. Basis path 1 is
+the baseline. Each succeeding row alters one input. Its observed branch
+trace is stored in verification.txt. Concolic iteration k starts from
+the same observed seed, maintains its prefix up to Jk, solves the negation
+using the row witness, executes, then asserts the unchanged prefix, the
+opposite edge, a newly covered edge, and the expected reason. The concolic
+suite uses equivalent malformed values for a few rows (for example, a
+list section rather than None). Isolation inputs may deliberately supply
+a category independent of the classifier to observe that predicate.
+
+Basis   Negation   Changed value                       Expected reason
+ 2      J1         S=700.0                             Invalid score
+ 3      J2         S=700                               At classification cutoff
+ 4      J3         C=None                              Unrecognised category
+ 5      J4         C=High Risk                         High Risk
+ 6      J5         Profile=None                        Invalid metrics profile
+ 7      J6         data_issues=["incomplete"]          Reported data issues
+ 8      J7         thin_file=True                      Thin credit file
+ 9      J8         Utilisation section=None            Missing utilisation
+10      J9         Utilisation section={}              Missing utilisation
+11      J10        U=None                              Unknown utilisation
+12      J11        U=True                              Invalid utilisation
+13      J12        U=-1                                Invalid utilisation
+14      J13        U=101                               Invalid utilisation
+15      J14        N=True                              Invalid count
+16      J15        N=-1                                Invalid count
+17      J16        N=1                                 Over-limit account
+
+Symbolic execution tree
+
+Let S denote score, C category, M profile, Q utilisation section, U its
+utilisation value, N its count, and A loan amount. V is the initial list
+of errors produced by validation. Each suffix consumes the accumulated
+reasons. Combining constraints along a route gives the path formula.
+
+S-stage
+  S exact integer and S in {600,650,700} -> add cutoff -> C-stage
+  Other S -> C-stage with V (including any validation errors)
+C-stage
+  C unrecognised -> add category reason -> M-stage
+  C = High Risk -> add High Risk -> M-stage
+  Other recognised C -> M-stage
+M-stage
+  M is not dict -> add invalid profile and return
+  M is dict -> append for truthy data_issues and explicit thin_file=True
+              -> Q-stage (these two predicates have independent outcomes)
+Q-stage
+  Q is not dict -> add missing utilisation and return
+  Q is dict and U key absent -> add missing utilisation -> N-stage
+  Q is dict and U key present -> U-stage
+U-stage
+  U is None -> add unknown utilisation -> N-stage
+  U wrong type, lower bound false, or upper bound false -> add invalid -> N-stage
+  U numeric with 0 <= U <= 100 -> N-stage
+N-stage
+  N wrong type or N < 0 -> add invalid count and return
+  N exact integer and N > 0 -> add over-limit and return
+  N = 0 or omitted -> return accumulated reasons
+
+Solved executable witnesses, with all other fields at baseline
+
+1. S=600, C=High Risk, M=[] satisfy cutoff, high risk and non-dict profile.
+   Expect cutoff, High Risk and invalid profile.
+2. S=None, C=None, Q={}, M.data_issues=["gap"] satisfy invalid score,
+   unrecognised category, reported issues and missing key. Expect all four.
+3. U=None, N=-1, M.thin_file=True satisfy unknown U, negative integer count
+   and explicit thin-file flag. Expect thin file, unknown U, invalid count.
+4. A=0, U=25, N=2 satisfy validation error and a positive count. Expect
+   invalid amount and over-limit account.
+5. U absent, N=1 in the same dictionary. Expect missing U and over-limit.
+6. U=101, N=0 satisfy numeric U and upper bound false. Expect invalid U.
+7. Baseline passes all clean constraints and returns (False, []).
+
+Black-box cases
+
+Specification: clean and recognised non-High Risk categories, High Risk,
+invalid inputs, missing/unknown/malformed utilisation, invalid count, and
+mixed cases. A 750 Prime clean request with U=NaN yields invalid utilisation.
+U absent and N=1 yields both missing utilisation and over-limit. U absent
+and N=-1 yields missing utilisation and invalid count. U=NaN and N=1 yields
+both invalid utilisation and over-limit. The suite checks input preservation.
+Random: seed 403, 250 cases generated by combining known synthetic partitions
+for score/category, amount and metrics. The selection carries its expected
+reason list directly, independently of implementation comparisons.
+Boundary: score 299/300/301, 599/600/601, 649/650/651, 699/700/701 and
+849/850/851. Review exactly at existing cutoffs and outside the allowed
+score range; a supplied High Risk category can add its own reason.
+Count -1/0/1 expects invalid/clean/over-limit. Utilisation cases use adjacent
+floats around 0 and 100 plus endpoints, infinities and explicit None. Values
+below 0 and above 100 are invalid; the endpoints are valid.
+Exact fixtures and full expected lists are retained in the six test files.
+
+Actual execution results
+
+Technique        Passed/failed          Statements   Branch outcomes
+Specification    22/0                   30/30        31/32
+Random-based     250/0                  26/30        24/32
+Boundary value   27/0                   23/30        23/32
+Control flow     17/0                   30/30        32/32
+Symbolic         7/0                    29/30        28/32
+Concolic         16/0 and passing seed  30/30        32/32
+Combined         339/0 and passing seed 30/30        32/32
+
+The runner reports source lines and jump edges uncovered per suite. No
+combined gaps remain. US-M4-01/02 isolated regression passed 21 methods and
+1,424 subtests. Full pytest passed 293 methods and 2,212 subtests.
+The untouched baseline passed 285 methods and 1,873 subtests.
+
+Integration
+
+Module 3 provides the final score and US-M4-01 provides the category.
+Module 2 has an implemented utilisation calculator; the profile builder,
+credit-age derivation and terminal orchestration are pending in this base.
+US-M4-08's stub documents the returned tuple as an input. End-to-end
+execution awaits these callers. Tests use synthetic data and preserve the
+established output contract. Reproduce the results with the commands in
+verification.txt from the repository root.

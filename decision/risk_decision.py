@@ -99,7 +99,7 @@ def validate_application(
 
 def requires_manual_review(credit_score: int, risk_category: str,
                            metrics_profile: dict,
-                           loan_request: dict) -> tuple:
+                           loan_request: dict) -> tuple[bool, list[str]]:
     """US-M4-03: Identify applications that need a manual review.
 
     Args:
@@ -109,9 +109,47 @@ def requires_manual_review(credit_score: int, risk_category: str,
         loan_request: The loan request dict.
 
     Returns:
-        (True/False, list of reasons for review)
+        (True/False, list of reasons for review), in validation, score,
+        category and metrics order. A missing profile is itself a reason.
     """
-    raise NotImplementedError
+    reasons = validate_application(credit_score, loan_request)
+    if type(credit_score) is int and credit_score in (600, 650, 700):
+        reasons.append("Credit score is at a risk classification cutoff.")
+
+    if risk_category not in ("Prime", "Near Prime", "Subprime", "High Risk"):
+        reasons.append("Risk category is missing or unrecognised.")
+    elif risk_category == "High Risk":
+        reasons.append("Applicant is classified as High Risk.")
+
+    if not isinstance(metrics_profile, dict):
+        reasons.append("Metrics profile is missing or invalid.")
+        return True, reasons
+
+    if metrics_profile.get("data_issues"):
+        reasons.append("Metrics profile reports data issues.")
+    if metrics_profile.get("thin_file") is True:
+        reasons.append("Credit history is flagged as a thin file.")
+
+    overall_utilisation = metrics_profile.get("overall_utilisation")
+    if not isinstance(overall_utilisation, dict):
+        reasons.append("Overall credit utilisation is missing.")
+    else:
+        if "utilisation" not in overall_utilisation:
+            reasons.append("Overall credit utilisation is missing.")
+        else:
+            utilisation = overall_utilisation["utilisation"]
+            if utilisation is None:
+                reasons.append("Overall credit utilisation is unknown.")
+            elif type(utilisation) not in (int, float) or not 0 <= utilisation <= 100:
+                reasons.append("Overall credit utilisation is invalid.")
+
+        over_limit = overall_utilisation.get("over_limit_accounts", 0)
+        if type(over_limit) is not int or over_limit < 0:
+            reasons.append("Over-limit account count is invalid.")
+        elif over_limit > 0:
+            reasons.append("At least one credit account is over its limit.")
+
+    return bool(reasons), reasons
 
 
 def calculate_max_loan_amount(risk_category: str, monthly_income: float,
