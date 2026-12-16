@@ -18,7 +18,59 @@ def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     Returns:
         A new CreditApplicant with name, ID and age filled in.
     """
-    raise NotImplementedError
+    # Normalise existing IDs upfront so "app-1001" and "APP-1001" are treated as the same ID
+    taken_ids = {
+        item.strip().upper()
+        for item in (existing_ids or [])
+        if isinstance(item, str) and item.strip()
+    }
+
+    max_attempts = 5
+
+    for attempt in range(1, max_attempts + 1):
+        # Collect raw text from the terminal prompts
+        raw_name = input("Enter applicant full name: ")
+        raw_id = input("Enter applicant ID (e.g. APP-1001): ")
+        raw_age = input("Enter applicant age in years: ")
+
+        # Tidy up spacing and casing before running validation rules
+        cleaned_name = " ".join(raw_name.strip().split()) if isinstance(raw_name, str) else ""
+        cleaned_id = raw_id.strip().upper() if isinstance(raw_id, str) else ""
+
+        # Parse age carefully so non-numbers or decimals don't crash the program
+        age_text = raw_age.strip() if isinstance(raw_age, str) else ""
+        if not age_text or not re.fullmatch(r"[+-]?\d+", age_text):
+            print("Age must be a whole number.")
+            if attempt < max_attempts:
+                print(f"Please try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        parsed_age = int(age_text)
+
+        # Reuse validate_personal_info so format and boundary rules stay in one place
+        errors = validate_personal_info(cleaned_name, cleaned_id, parsed_age)
+        if cleaned_id and cleaned_id in taken_ids:
+            errors.append(f"Applicant ID '{cleaned_id}' is already in use.")
+
+        if not errors:
+            # All checks passed—create the profile using CreditApplicant's default financial fields
+            return CreditApplicant(
+                applicant_id=cleaned_id,
+                name=cleaned_name,
+                age=parsed_age,
+            )
+
+        # Show what went wrong and let the user retry if attempts remain
+        for err in errors:
+            print(f"Error: {err}")
+
+        if attempt < max_attempts:
+            print(f"Please try again (attempt {attempt} of {max_attempts}).")
+
+    # Fallback if the user keeps entering invalid values past the retry limit
+    raise ValueError(
+        f"Could not create applicant profile after {max_attempts} invalid attempts."
+    )
 
 def validate_personal_info(name: str, applicant_id: str, age: int) -> list:
     """US-M1-02: Validate personal information with multiple rules.
