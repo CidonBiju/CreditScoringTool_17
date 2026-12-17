@@ -30,13 +30,14 @@ def capture(action):
     def trace_calls(frame, event, arg):
         if event != "call" or frame.f_code is not validate_application.__code__:
             return None
-        frame.f_trace_opcodes = True
         pending = None
         path = []
 
         def trace_call(inner_frame, inner_event, inner_arg):
             nonlocal pending
             if inner_event == "line":
+                # The local trace is installed by the first line event.
+                inner_frame.f_trace_opcodes = True
                 for collector_lines, _ in _collectors:
                     collector_lines.add(inner_frame.f_lineno)
             elif inner_event == "opcode":
@@ -56,7 +57,8 @@ def capture(action):
     _collectors.append((lines, paths))
     if outermost:
         # Python 3.12 needs an active opcode-enabled frame before settrace.
-        sys._getframe().f_trace_opcodes = True
+        if sys.version_info[:2] == (3, 12):
+            sys._getframe().f_trace_opcodes = True
         sys.settrace(trace_calls)
     try:
         result = action()
