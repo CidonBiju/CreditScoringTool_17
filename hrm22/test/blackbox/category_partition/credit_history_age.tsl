@@ -1,0 +1,26 @@
+# TSL specification for calculate_credit_history_age (US-M2-04)
+
+# Input accounts
+Account list:
+    Empty.    [single]
+    Not empty.
+
+Opened date:
+    Missing.    [single]
+    Before today.    [property valid]
+    Same as today.    [single]
+    After today.    [error]
+
+Closed date:
+    None.    [if valid]
+    Before opened.    [error]
+    Within 72 months of today.    [if valid]
+    More than 72 months before today.    [if valid] [single]
+
+Counted accounts:
+    Fewer than 3.
+    3 or more.
+
+Oldest account:
+    Under 6 months.
+    6 months or more.
