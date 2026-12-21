@@ -205,20 +205,44 @@ def analyse_card_utilisation(cards: list) -> dict:
     return result
 
 
+LATE_CODES = ("LATE_30", "LATE_60", "LATE_90", "MISSED", "DEFAULT")
+SERIOUS_CODES = ("LATE_90", "DEFAULT")
+
+
 def detect_delinquency_patterns(payment_records: list) -> dict:
-    """US-M2-06: Detect late-payment streaks and recent delinquency.
+    """US-M2-06: Late-payment streaks and recent delinquency."""
+    result = {"longest_late_streak": 0, "months_since_last_late": None,
+              "recovered": False, "repeat_serious": False}
+    if not payment_records:
+        return result
 
-    Args:
-        payment_records: List of payment status codes, newest month first.
+    streak = 0
+    longest = 0
+    serious = 0
 
-    Returns:
-        {"longest_late_streak": int, "months_since_last_late": int or None,
-         "recovered": bool, "repeat_serious": bool}
+    for month, status in enumerate(payment_records):
+        if status == "NO_PAYMENT_DUE":
+            continue
+        if status == "ON_TIME":
+            streak = 0
+            continue
+        if status not in LATE_CODES:
+            raise ValueError(f"Unknown payment status: {status}")
+        streak += 1
+        if streak > longest:
+            longest = streak
+        if result["months_since_last_late"] is None:
+            result["months_since_last_late"] = month
+        if status in SERIOUS_CODES:
+            serious += 1
 
-    Raises:
-        ValueError: If a record is not a known payment status code.
-    """
-    raise NotImplementedError
+    result["longest_late_streak"] = longest
+    last_late = result["months_since_last_late"]
+    if last_late is not None and last_late >= 6:
+        result["recovered"] = True
+    if serious >= 2:
+        result["repeat_serious"] = True
+    return result
 
 
 # ---------------------------------------------------------------------------
