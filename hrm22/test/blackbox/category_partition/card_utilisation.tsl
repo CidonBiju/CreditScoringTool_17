@@ -1,0 +1,30 @@
+# TSL specification for analyse_card_utilisation (US-M2-05)
+
+# Input cards
+Card list:
+    Empty.    [single]
+    Not empty.
+
+Card status:
+    Open.    [property open]
+    Closed.
+
+Limit:
+    Zero or negative.    [if open]
+    Positive.    [if open] [property valid]
+
+Balance:
+    Negative.    [if valid] [single]
+    30% or less.    [if valid]
+    Above 30% up to 75%.    [if valid]
+    Above 75% up to 100%.    [if valid]
+    Above 100%.    [if valid]
+
+Number of valid cards:
+    None.
+    Exactly one.
+    More than one.
+
+Single card above 90%:
+    Yes.    [single]
+    No.
