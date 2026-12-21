@@ -1,0 +1,29 @@
+# TSL specification for detect_delinquency_patterns (US-M2-06)
+
+# Input payment_records (newest month first)
+Record list:
+    Empty.    [single]
+    Not empty.
+
+Status code:
+    ON_TIME.
+    NO_PAYMENT_DUE.
+    Late (LATE_30, LATE_60, MISSED).    [property late]
+    Serious (LATE_90, DEFAULT).    [property late]
+    Unknown.    [error]
+
+Late streak:
+    None.
+    One month.    [if late]
+    Several months in a row.    [if late]
+    Broken by ON_TIME.    [if late]
+    Gap of NO_PAYMENT_DUE.    [if late] [single]
+
+Newest late month:
+    Never late.
+    Under 6 months ago.    [if late]
+    6 or more months ago.    [if late]
+
+Serious records:
+    Fewer than 2.
+    2 or more.    [if late]
