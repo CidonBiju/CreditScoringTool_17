@@ -1,23 +1,20 @@
-"""Module 2 - Financial Metrics Engine.
-
-Owner: Himesh. User stories US-M2-01 to US-M2-09.
-
-Turns an applicant's raw financial data into clean metrics that the
-scoring module (Module 3) uses. Every function is pure: no input() or
-print(), and invalid input raises ValueError.
-
-Units used by every function:
-    - percentages are floats from 0 to 100, rounded to 2 decimal places
-    - ages and time spans are whole months
-    - dates are datetime.date objects, and "today" is always passed in
-
-Payment status codes: ON_TIME, LATE_30, LATE_60, LATE_90, MISSED,
-DEFAULT, NO_PAYMENT_DUE.
-"""
 
 from datetime import date
 
 from ingestion.credit_applicant import CreditApplicant
+
+def _to_date(value) -> date:
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(value)
+
+
+def _months_between(start: date, end: date) -> int:
+    months = (end.year - start.year) * 12 + (end.month - start.month)
+    if end.day < start.day:
+        months -= 1
+    return months
+
 
 
 # ---------------------------------------------------------------------------
@@ -27,23 +24,7 @@ from ingestion.credit_applicant import CreditApplicant
 def calculate_dti(monthly_income: float, income_type: str,
                   housing_payment: float, loan_payments: float,
                   card_balance: float, card_min_payment: float) -> float:
-    """US-M2-01: Calculate the applicant's Debt-to-Income ratio.
 
-    Args:
-        monthly_income: Gross monthly income in GBP (must be > 0).
-        income_type: "salaried", "contract" or "self_employed".
-        housing_payment: Monthly rent or mortgage payment.
-        loan_payments: Total monthly loan payments.
-        card_balance: Total credit card balance.
-        card_min_payment: Monthly card minimum payment (0 if unknown).
-
-    Returns:
-        DTI as a percentage from 0 to 100, rounded to 2 decimal places.
-
-    Raises:
-        ValueError: If income is not positive, a debt value is negative
-            or the income type is unknown.
-    """
     if monthly_income <= 0:
         raise ValueError("monthly_income must be greater than 0")
     if housing_payment < 0:
@@ -157,20 +138,35 @@ def evaluate_payment_history(payment_records: list) -> dict:
 # ---------------------------------------------------------------------------
 
 def calculate_credit_history_age(accounts: list, today: date) -> dict:
-    """US-M2-03: Calculate oldest and average account age.
+    """US-M2-04: Oldest and average account age in months."""
+    if not accounts:
+        return {"oldest_months": 0, "average_months": 0.0, "thin_file": True}
 
-    Args:
-        accounts: List of account dicts with keys "opened" and "closed".
-        today: The date to measure ages from.
+    today = _to_date(today)
+    ages = []
 
-    Returns:
-        {"oldest_months": int, "average_months": float, "thin_file": bool}
+    for account in accounts:
+        if account.get("opened") is None:
+            continue
+        opened = _to_date(account["opened"])
+        if opened > today:
+            raise ValueError("account opened in the future")
+        if account.get("closed") is not None:
+            closed = _to_date(account["closed"])
+            if closed < opened:
+                raise ValueError("account closed before it was opened")
+            if _months_between(closed, today) > 72:
+                continue
+        ages.append(_months_between(opened, today))
 
-    Raises:
-        ValueError: If an account opens after today or closes before it
-            opened.
-    """
-    raise NotImplementedError
+    if not ages:
+        return {"oldest_months": 0, "average_months": 0.0, "thin_file": True}
+
+    oldest = max(ages)
+    average = round(sum(ages) / len(ages), 2)
+    thin_file = len(ages) < 3 or oldest < 6
+    return {"oldest_months": oldest, "average_months": average,
+            "thin_file": thin_file}
 
 
 def analyse_card_utilisation(cards: list) -> dict:
