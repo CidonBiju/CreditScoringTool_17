@@ -170,17 +170,39 @@ def calculate_credit_history_age(accounts: list, today: date) -> dict:
 
 
 def analyse_card_utilisation(cards: list) -> dict:
-    """US-M2-05: Check each card's utilisation and find the worst card.
+    """US-M2-05: Per-card utilisation and the worst card."""
+    result = {"highest_pct": None, "highest_card_id": None,
+              "cards_over_30": 0, "cards_over_75": 0, "over_limit": 0,
+              "single_card_maxed": False}
+    if not cards:
+        return result
 
-    Args:
-        cards: List of card dicts with keys "id", "balance", "limit"
-            and "status".
+    valid = 0
+    for card in cards:
+        if card["status"] == "closed":
+            continue
+        limit = card["limit"]
+        if limit <= 0:
+            continue
+        balance = card["balance"]
+        if balance < 0:
+            balance = 0
+        pct = round(balance / limit * 100, 2)
+        valid += 1
 
-    Returns:
-        {"highest_pct", "highest_card_id", "cards_over_30",
-         "cards_over_75", "over_limit", "single_card_maxed"}
-    """
-    raise NotImplementedError
+        if pct > 100:
+            result["over_limit"] += 1
+        if pct > 75:
+            result["cards_over_75"] += 1
+        if pct > 30:
+            result["cards_over_30"] += 1
+        if result["highest_pct"] is None or pct > result["highest_pct"]:
+            result["highest_pct"] = pct
+            result["highest_card_id"] = card["id"]
+
+    if valid == 1 and result["highest_pct"] > 90:
+        result["single_card_maxed"] = True
+    return result
 
 
 def detect_delinquency_patterns(payment_records: list) -> dict:
