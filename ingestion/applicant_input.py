@@ -6,6 +6,7 @@ Owner: Ashvin. User stories US-M1-01 to US-M1-04.
 from ingestion.credit_applicant import CreditApplicant
 import re
 import math
+from datetime import date
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     """US-M1-01: Capture a new applicant's name, ID and age via text prompts.
@@ -150,6 +151,47 @@ def _prompt_amount(prompt_text: str, allow_zero: bool = True, max_attempts: int 
     raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
 
 
+def _prompt_iso_date(
+    prompt_text: str,
+    allow_none: bool = False,
+    min_date: str | None = None,
+    max_attempts: int = 5,
+) -> str | None:
+    """Read a strict YYYY-MM-DD date string from input(), or None if allowed."""
+    earliest = date.fromisoformat(min_date) if min_date else None
+
+    for attempt in range(1, max_attempts + 1):
+        raw_value = input(prompt_text)
+        cleaned = raw_value.strip() if isinstance(raw_value, str) else ""
+
+        if allow_none and (not cleaned or cleaned.lower() == "none"):
+            return None
+
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cleaned):
+            print("Date must be in YYYY-MM-DD format (e.g. 2020-11-01).")
+            if attempt < max_attempts:
+                print(f"Try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        try:
+            parsed = date.fromisoformat(cleaned)
+        except ValueError:
+            print("Please enter a real calendar date (YYYY-MM-DD).")
+            if attempt < max_attempts:
+                print(f"Try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        if earliest is not None and parsed < earliest:
+            print(f"Date cannot be earlier than {min_date}.")
+            if attempt < max_attempts:
+                print(f"Try again (attempt {attempt} of {max_attempts}).")
+            continue
+
+        return cleaned
+
+    raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
+
+
 def input_financial_data() -> dict:
     """US-M1-03: Collect debts, incomes and credit limits in a text loop.
 
@@ -165,7 +207,6 @@ def input_financial_data() -> dict:
     credit_limit = _prompt_amount("Enter total credit limit (£): ")
     current_balance = _prompt_amount("Enter current credit balance (£): ")
 
-    # Optional text loop to record individual credit/debt accounts until 'done'
     accounts: list[dict] = []
     while True:
         label_raw = input("Enter account name to add (or 'done' to finish): ")
@@ -180,11 +221,20 @@ def input_financial_data() -> dict:
 
         acc_limit = _prompt_amount(f"Enter credit limit for {label} (£): ")
         acc_balance = _prompt_amount(f"Enter current balance for {label} (£): ")
+        opened_date = _prompt_iso_date(f"Enter opened date for {label} (YYYY-MM-DD): ")
+        closed_date = _prompt_iso_date(
+            f"Enter closed date for {label} (YYYY-MM-DD or 'none' if open): ",
+            allow_none=True,
+            min_date=opened_date,
+        )
+
         accounts.append(
             {
                 "name": label,
                 "credit_limit": acc_limit,
                 "current_balance": acc_balance,
+                "opened": opened_date,
+                "closed": closed_date,
             }
         )
 
@@ -197,6 +247,15 @@ def input_financial_data() -> dict:
         "accounts": accounts,
     }
 
+
+def _parse_iso_date_strict(value: object) -> date | None:
+    """Return a date object if value is a strict YYYY-MM-DD string, else None."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
 
 
 def validate_financial_data(financial_data: dict) -> list:
@@ -211,4 +270,94 @@ def validate_financial_data(financial_data: dict) -> list:
     Returns:
         A list of error messages; an empty list means the data is valid.
     """
+    errors: list[str] = []
+
+    if not isinstance(financial_data, dict):
+        return ["Financial data must be a dictionary."]
+
+    # Realistic upper bounds to catch typos or absurd inputs
+    amount_limits = {
+        "monthly_income": 1_000_000.0,
+        "monthly_expenses": 1_000_000.0,
+        "total_debt": 10_000_000.0,
+        "credit_limit": 10_000_000.0,
+        "current_balance": 10_000_000.0,
+    }
+
+    parsed_amounts: dict[str, float] = {}
+
+    for field, max_val in amount_limits.items():
+        if field not in financial_data:
+            errors.append(f"Missing required field: '{field}'.")
+            continue
+
+        raw_val = financial_data[field]
+        if isinstance(raw_val, bool):
+            errors.append(f"'{field}' must be a number.")
+            continue
+
+        try:
+            num = float(raw_val)
+        except (TypeError, ValueError):
+            errors.append(f"'{field}' must be a valid number.")
+            continue
+
+        if not math.isfinite(num):
+            errors.append(f"'{field}' must be a finite number.")
+        elif num < 0:
+            errors.append(f"'{field}' cannot be negative.")
+        elif num > max_val:
+            errors.append(f"'{field}' exceeds realistic maximum of {max_val:.2f}.")
+        else:
+            parsed_amounts[field] = num
+
+    # Validate optional accounts list including hrm22's opened/closed ISO date contract
+    if "accounts" not in financial_data:
+        errors.append("Missing required field: 'accounts'.")
+    elif not isinstance(financial_data["accounts"], list):
+        errors.append("'accounts' must be a list.")
+    else:
+        for idx, account in enumerate(financial_data["accounts"], start=1):
+            if not isinstance(account, dict):
+                errors.append(f"Account {idx} must be a dictionary.")
+                continue
+
+            name = account.get("name")
+            if not isinstance(name, str) or not name.strip():
+                errors.append(f"Account {idx} must have a non-empty name.")
+
+            for acc_field, acc_max in (("credit_limit", 10_000_000.0), ("current_balance", 10_000_000.0)):
+                if acc_field not in account:
+                    errors.append(f"Account {idx} is missing '{acc_field}'.")
+                    continue
+                val = account[acc_field]
+                if isinstance(val, bool):
+                    errors.append(f"Account {idx} '{acc_field}' must be a number.")
+                    continue
+                try:
+                    num = float(val)
+                except (TypeError, ValueError):
+                    errors.append(f"Account {idx} '{acc_field}' must be a valid number.")
+                    continue
+                if not math.isfinite(num) or num < 0 or num > acc_max:
+                    errors.append(f"Account {idx} '{acc_field}' must be between 0 and {acc_max:.2f}.")
+
+            if "opened" not in account:
+                errors.append(f"Account {idx} is missing 'opened'.")
+                opened_parsed = None
+            else:
+                opened_parsed = _parse_iso_date_strict(account["opened"])
+                if opened_parsed is None:
+                    errors.append(f"Account {idx} 'opened' must be a valid YYYY-MM-DD date.")
+
+            if "closed" not in account:
+                errors.append(f"Account {idx} is missing 'closed'.")
+            elif account["closed"] is not None:
+                closed_parsed = _parse_iso_date_strict(account["closed"])
+                if closed_parsed is None:
+                    errors.append(f"Account {idx} 'closed' must be YYYY-MM-DD or None.")
+                elif opened_parsed is not None and closed_parsed < opened_parsed:
+                    errors.append(f"Account {idx} 'closed' date cannot be earlier than 'opened' date.")
+
+    return errors
 
