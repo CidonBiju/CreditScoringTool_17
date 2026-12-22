@@ -3,10 +3,13 @@
 Owner: Ashvin. User stories US-M1-01 to US-M1-04.
 """
 
-from ingestion.credit_applicant import CreditApplicant
-import re
-import math
+from __future__ import annotations
+
 from datetime import date
+import math
+import re
+from typing import Optional
+from ingestion.credit_applicant import CreditApplicant
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     """US-M1-01: Capture a new applicant's name, ID and age via text prompts.
@@ -154,9 +157,9 @@ def _prompt_amount(prompt_text: str, allow_zero: bool = True, max_attempts: int 
 def _prompt_iso_date(
     prompt_text: str,
     allow_none: bool = False,
-    min_date: str | None = None,
+    min_date: Optional[str] = None,
     max_attempts: int = 5,
-) -> str | None:
+) -> Optional[str]:
     """Read a strict YYYY-MM-DD date string from input(), or None if allowed."""
     earliest = date.fromisoformat(min_date) if min_date else None
 

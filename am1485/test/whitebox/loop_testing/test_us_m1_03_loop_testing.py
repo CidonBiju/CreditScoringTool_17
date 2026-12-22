@@ -8,13 +8,11 @@ class TestUSM103LoopTesting(unittest.TestCase):
     """US-M1-03: Loop tests covering 0, 1, and multiple iterations of the account entry loop."""
 
     def test_zero_accounts_and_multiple_accounts_loop_iterations(self) -> None:
-        # 0 iterations of account addition
         zero_acc_inputs = ["2000", "800", "0", "3000", "100", "done"]
         with patch("builtins.input", side_effect=zero_acc_inputs), patch("builtins.print"):
             data_zero = input_financial_data()
         self.assertEqual(len(data_zero["accounts"]), 0)
 
-        # 2 iterations of account addition before 'done'
         multi_acc_inputs = [
             "4500",
             "1500",
@@ -24,15 +22,20 @@ class TestUSM103LoopTesting(unittest.TestCase):
             "Card A",
             "7000",
             "1200",
+            "2019-06-01",
+            "none",
             "Card B",
             "5000",
             "800",
+            "2020-11-01",
+            "2023-03-15",
             "done",
         ]
         with patch("builtins.input", side_effect=multi_acc_inputs), patch("builtins.print"):
             data_multi = input_financial_data()
         self.assertEqual(len(data_multi["accounts"]), 2)
-        self.assertEqual(data_multi["accounts"][1]["name"], "Card B")
+        self.assertEqual(data_multi["accounts"][0]["closed"], None)
+        self.assertEqual(data_multi["accounts"][1]["closed"], "2023-03-15")
 
 
 if __name__ == "__main__":
