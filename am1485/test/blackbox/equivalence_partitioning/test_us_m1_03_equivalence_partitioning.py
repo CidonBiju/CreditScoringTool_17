@@ -26,7 +26,6 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
         )
 
     def test_non_numeric_and_negative_partitions_reprompt_and_collect_accounts(self) -> None:
-        # Invalid text/negative values re-prompt in real time; valid account entry is recorded
         inputs = [
             "three thousand",
             "-500",
@@ -38,6 +37,8 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
             "Visa Card",
             "5000",
             "1500",
+            "2020-11-01",
+            "none",
             "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
@@ -47,7 +48,13 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
         self.assertEqual(len(data["accounts"]), 1)
         self.assertEqual(
             data["accounts"][0],
-            {"name": "Visa Card", "credit_limit": 5000.0, "current_balance": 1500.0},
+            {
+                "name": "Visa Card",
+                "credit_limit": 5000.0,
+                "current_balance": 1500.0,
+                "opened": "2020-11-01",
+                "closed": None,
+            },
         )
 
 
