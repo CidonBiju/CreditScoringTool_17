@@ -1,0 +1,115 @@
+US-M4-04 #5 | Python 3.12 | baseline 020dfd2
+> python -B -m pytest -q -p no:cacheprovider
+324 passed, 2427 subtests passed in 8.22s
+
+> python -B -m 239061722_cidon.test.measure_us_m4_04
+Conditional predicates: 15
+
+blackbox.specification
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.009s
+
+OK
+Cases passed/failed (subtests): 21/0
+Loan limit executions: 22
+Statements: 19/21
+Branches: 27/30
+Missing statement lines: [195, 197]
+Missing branch edges: [(8, 'next'), (14, 'next'), (15, 'next')]
+
+blackbox.random_based
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.109s
+
+OK
+Cases passed/failed (subtests): 250/0
+Loan limit executions: 250
+Statements: 17/21
+Branches: 21/30
+Missing statement lines: [175, 177, 179, 195]
+Missing branch edges: [(1, 'jump'), (2, 'next'), (3, 'jump'), (4, 'jump'), (5, 'next'), (6, 'jump'), (7, 'jump'), (8, 'next'), (14, 'next')]
+
+blackbox.boundary_value
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.009s
+
+OK
+Cases passed/failed (subtests): 18/0
+Loan limit executions: 21
+Statements: 19/21
+Branches: 23/30
+Missing statement lines: [175, 177]
+Missing branch edges: [(1, 'jump'), (2, 'next'), (3, 'jump'), (4, 'jump'), (5, 'next'), (6, 'jump'), (9, 'jump')]
+
+whitebox.control_flow
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK
+Cases passed/failed (subtests): 16/0
+Loan limit executions: 16
+Statements: 21/21
+Branches: 30/30
+Missing statement lines: []
+Missing branch edges: []
+Independent observed paths: 16/16
+Path 1: ((1, 'jump'),)
+Path 2: ((1, 'next'), (2, 'next'))
+Path 3: ((1, 'next'), (2, 'jump'), (3, 'jump'))
+Path 4: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'jump'))
+Path 5: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'next'))
+Path 6: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'jump'))
+Path 7: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'jump'))
+Path 8: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'next'))
+Path 9: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'jump'))
+Path 10: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'next'))
+Path 11: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'jump'), (15, 'jump'))
+Path 12: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'jump'), (12, 'next'), (13, 'jump'), (14, 'jump'), (15, 'jump'))
+Path 13: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'jump'), (12, 'jump'), (13, 'jump'), (14, 'jump'), (15, 'jump'))
+Path 14: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'next'), (14, 'jump'), (15, 'jump'))
+Path 15: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'next'))
+Path 16: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'jump'), (15, 'next'))
+
+whitebox.symbolic_execution
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK
+Cases passed/failed (subtests): 24/0
+Loan limit executions: 24
+Statements: 17/21
+Branches: 20/30
+Missing statement lines: [175, 177, 179, 183]
+Missing branch edges: [(1, 'jump'), (2, 'next'), (3, 'jump'), (4, 'jump'), (5, 'next'), (6, 'jump'), (7, 'jump'), (8, 'next'), (9, 'jump'), (10, 'next')]
+
+whitebox.concolic
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+Cases passed/failed (subtests): 4/0
+Loan limit executions: 5
+Statements: 15/21
+Branches: 18/30
+Missing statement lines: [175, 177, 179, 186, 187, 189]
+Missing branch edges: [(1, 'jump'), (2, 'next'), (3, 'jump'), (4, 'jump'), (5, 'next'), (6, 'jump'), (7, 'jump'), (8, 'next'), (9, 'jump'), (11, 'jump'), (12, 'jump'), (12, 'next')]
+Path 1: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'jump'), (15, 'jump'))
+Path 2: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'next'))
+Path 3: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'next'), (14, 'jump'), (15, 'jump'))
+Path 4: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'next'))
+Path 5: ((1, 'next'), (2, 'jump'), (3, 'next'), (4, 'next'), (5, 'jump'), (6, 'next'), (7, 'next'), (8, 'jump'), (9, 'next'), (10, 'jump'), (11, 'next'), (13, 'jump'), (14, 'jump'), (15, 'next'))
+
+Combined statements: 21/21
+Combined branches: 30/30
+Combined missing statement lines: []
+Combined missing branch edges: []
+
+Final repository regression
+> python -B -m pytest -q -p no:cacheprovider
+333 passed, 2760 subtests passed in 5.68s
