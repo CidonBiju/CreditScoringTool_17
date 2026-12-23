@@ -208,9 +208,42 @@ def recommend_interest_rate(risk_category: str, loan_amount: float,
         term_months: Loan term in months.
 
     Returns:
-        The recommended annual interest rate as a percentage.
+        Indicative annual percentage, e.g. 5.0 means 5%. A rate is not
+        an offer. US-M4-04 still gives High Risk a zero borrowing limit.
+
+    Raises:
+        ValueError: For an unknown risk tier, a non-positive or non-finite
+            amount, or a term other than a positive integer.
     """
-    raise NotImplementedError
+    if type(risk_category) is not str or risk_category not in (
+            "Prime", "Near Prime", "Subprime", "High Risk"):
+        raise ValueError("Unknown risk category.")
+    if type(loan_amount) not in (int, float) or not 0 < loan_amount < float("inf"):
+        raise ValueError("Loan amount must be a positive finite number.")
+    if type(term_months) is not int or term_months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
+
+    # Illustrative coursework rates in basis points (100 bp = 1 percentage point).
+    if risk_category == "Prime":
+        basis_points = 500
+    elif risk_category == "Near Prime":
+        basis_points = 800
+    elif risk_category == "Subprime":
+        basis_points = 1300
+    else:
+        basis_points = 2000
+
+    if loan_amount >= 25000:
+        basis_points += 100
+    elif loan_amount >= 10000:
+        basis_points += 50
+
+    if term_months > 60:
+        basis_points += 150
+    elif term_months > 36:
+        basis_points += 75
+
+    return basis_points / 100
 
 
 def assess_repayment_affordability(monthly_repayment: float,
