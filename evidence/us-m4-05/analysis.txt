@@ -1,0 +1,71 @@
+US-M4-05 Risk-Based Interest Rate Recommendation | Sprint 2 | #6
+https://github.com/CidonBiju/CreditScoringTool_17/issues/6
+
+Contract and assumptions
+The issue asks for risk and proposed terms to influence the rate. The
+following schedule is illustrative coursework policy for review. The
+result is an annual percentage, not a decision to lend or a repayment.
+US-M4-04 continues to give High Risk a zero borrowing limit.
+
+Tier                 Prime     Near Prime    Subprime    High Risk
+Base rate             5%           8%           13%         20%
+
+Additions in percentage points. Choose one cell and add it to the base.
+Amount (GBP)             1-36 months    37-60 months    61+ months
+0 < A < 10000               0.00            0.75           1.50
+10000 <= A < 25000          0.50            1.25           2.00
+25000 <= A                  1.00            1.75           2.50
+
+Example handoff from US-M4-01 and US-M4-04
+A score of 750 with 40% DTI, 10% utilisation and no severe events gives
+Near Prime. Monthly income of 2500 gives a 10000 limit. A request for
+10000 over 48 months gives 8 + 0.50 + 0.75 = 9.25%. This is a synthetic
+integration case. The calculation accepts the proposed amount and does
+not substitute the limit. Rates are accumulated in integer basis points.
+
+Control flow graph (true / false successors)
+Entry -> 1
+ 1 tier type is not str      tier error / 2
+ 2 unknown tier              tier error / 3
+ 3 invalid amount type       amount error / 4
+ 4 A > 0                     5 / amount error
+ 5 A < positive infinity     6 / amount error
+ 6 term type is not int      term error / 7
+ 7 T <= 0                    term error / 8
+ 8 Prime                     set 500 / 9
+ 9 Near Prime                set 800 / 10
+10 Subprime                  set 1300 / set 2000
+Each base assignment -> 11
+11 A >= 25000                add 100 -> 13 / 12
+12 A >= 10000                add 50 -> 13 / 13
+13 T > 60                    add 150 -> return / 14
+14 T > 36                    add 75 -> return / return
+Return basis points divided by 100. Each raise and return -> exit.
+
+14 decisions, 13 single-successor nodes (entry, 3 raises, 4 base
+assignments, 4 adjustments, return), 1 exit. N = 28, E = 41, P = 1.
+CC = E - N + 2P = 15. The 15 basis paths comprise seven validation
+failures, a Prime seed and seven alternatives. Binary edge vectors have
+rank 15. In verification.txt next/jump denote bytecode successors.
+
+Technique              Subtests   Executions   Statements   Branches
+Specification              27         28          22/22       28/28
+Random (seed 405)         250        750          19/22       21/28
+Boundary                   18         18          18/22       20/28
+Control flow               15         15          22/22       28/28
+Symbolic execution         36         36          19/22       21/28
+Concolic                    7         14          19/22       21/28
+Combined                  353        861          22/22       28/28
+
+The integration test runs outside a subtest. Random cases use a table
+oracle plus two monotonicity checks. Boundaries include pennies either
+side of both amount cutoffs, term cutoffs and the lower input limits.
+Symbolic execution uses hand-solved path constraints. Taking the least
+positive pence and months in each table cell gives the Cartesian product
+{1,1000000,2500000} x {1,37,61} for each tier, covering 36 valid paths.
+Concolic tests replay the prefix and flip one observed outcome at a time.
+For 8-10 advance the tier one step starting with Prime at 5000/24.
+For 11-12 keep Prime and 24 months, changing 5000 to 25000 or 10000.
+For 13-14 keep Prime and 5000, changing 24 months to 61 or 37.
+The tests check the unchanged prefix, flipped edge and returned rate.
+All coverage figures refer only to recommend_interest_rate.
