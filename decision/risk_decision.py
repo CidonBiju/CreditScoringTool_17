@@ -258,8 +258,41 @@ def assess_repayment_affordability(monthly_repayment: float,
 
     Returns:
         {"affordable": bool, "repayment_ratio": float, "reason": str}
+        The ratio is total monthly debt payments as a percentage of gross
+        income, including the new payment once. It can exceed 100%.
+
+    Raises:
+        ValueError: For invalid monetary inputs or an unrepresentable ratio.
     """
-    raise NotImplementedError
+    if type(monthly_repayment) not in (int, float) or not 0 < monthly_repayment < float("inf"):
+        raise ValueError("Monthly repayment must be a positive finite number.")
+    if type(monthly_income) not in (int, float) or not 0 < monthly_income < float("inf"):
+        raise ValueError("Monthly income must be a positive finite number.")
+    if type(existing_commitments) not in (int, float) or not 0 <= existing_commitments < float("inf"):
+        raise ValueError("Existing commitments must be finite and non-negative.")
+
+    # Compare before rounding so a penny can change the outcome at a boundary.
+    income = Decimal(str(monthly_income))
+    current = Decimal(str(existing_commitments))
+    total = current + Decimal(str(monthly_repayment))
+    percent = total * 100 / income
+    ratio = float(percent)
+    if ratio == float("inf"):
+        raise ValueError("Repayment ratio is too large to represent.")
+
+    # Use the same warning and high-risk bands as US-M4-01.
+    if current >= income:
+        reason = "Existing commitments already use all monthly income or more."
+    elif total >= income:
+        reason = "The proposed repayment leaves no income after debt payments."
+    elif percent >= 60:
+        reason = "Total debt payments would use at least 60% of monthly income."
+    elif percent >= 40:
+        reason = "Total debt payments would use at least 40% of monthly income."
+    else:
+        reason = "Total debt payments stay below 40% of monthly income."
+
+    return {"affordable": percent < 40, "repayment_ratio": ratio, "reason": reason}
 
 
 def assess_loan_request_suitability(requested_amount: float,
