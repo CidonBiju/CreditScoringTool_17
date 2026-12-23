@@ -5,6 +5,8 @@ Owner: Cidon. User stories US-M4-01 to US-M4-09.
 Turns the final credit score and metrics into a lending decision.
 """
 
+from decimal import Decimal, ROUND_DOWN
+
 
 def classify_risk_category(credit_score: int,
                            metrics_profile: dict) -> str:
@@ -162,9 +164,38 @@ def calculate_max_loan_amount(risk_category: str, monthly_income: float,
         dti: Debt-to-Income ratio from Module 2 (0 to 100).
 
     Returns:
-        The maximum recommended loan amount in GBP.
+        Coursework limit in GBP, rounded down to pennies. Zero means
+        no recommendation. This estimate excludes term and interest.
+
+    Raises:
+        ValueError: For unknown categories, invalid income or invalid DTI.
     """
-    raise NotImplementedError
+    if type(risk_category) is not str or risk_category not in (
+            "Prime", "Near Prime", "Subprime", "High Risk"):
+        raise ValueError("Unknown risk category.")
+    if type(monthly_income) not in (int, float) or not 0 < monthly_income < float("inf"):
+        raise ValueError("Monthly income must be a positive finite number.")
+    if type(dti) not in (int, float) or not 0 <= dti <= 100:
+        raise ValueError("DTI must be a percentage from 0 to 100.")
+
+    # Reuse the warning and high-risk thresholds from US-M4-01.
+    if risk_category == "High Risk" or dti >= 60:
+        return 0.0
+    if risk_category == "Prime":
+        months, cap = 12, 50000
+    elif risk_category == "Near Prime":
+        months, cap = 8, 30000
+    else:
+        months, cap = 4, 10000
+    if dti >= 40:
+        months //= 2
+
+    amount = Decimal(str(monthly_income)) * months
+    if amount < 500:
+        return 0.0
+    if amount >= cap:
+        return float(cap)
+    return float(amount.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
 
 
 def recommend_interest_rate(risk_category: str, loan_amount: float,
