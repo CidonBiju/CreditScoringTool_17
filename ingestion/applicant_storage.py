@@ -3,9 +3,64 @@
 Owner: Ashvin. User stories US-M1-05 to US-M1-08.
 """
 
+from __future__ import annotations
+
+import json
+import math
+from typing import Any
+
 from ingestion.credit_applicant import CreditApplicant
 
 DEFAULT_DATA_FILE = "data/applicants.txt"
+
+
+def _safe_str(value: Any, fallback: str = "") -> str:
+    if not isinstance(value, str):
+        return fallback
+    return " ".join(value.strip().split())
+
+
+def _safe_int(value: Any, fallback: int = 0) -> int:
+    if isinstance(value, bool):
+        return fallback
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return fallback
+    return parsed
+
+
+def _safe_float(value: Any, fallback: float = 0.0) -> float:
+    if isinstance(value, bool):
+        return fallback
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return fallback
+    if not math.isfinite(parsed):
+        return fallback
+    return round(parsed, 2)
+
+
+def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_accounts, list):
+        return []
+    serialized: list[dict[str, Any]] = []
+    for acc in raw_accounts:
+        if not isinstance(acc, dict):
+            continue
+        opened = acc.get("opened")
+        closed = acc.get("closed")
+        serialized.append(
+            {
+                "name": _safe_str(acc.get("name"), ""),
+                "credit_limit": _safe_float(acc.get("credit_limit"), 0.0),
+                "current_balance": _safe_float(acc.get("current_balance"), 0.0),
+                "opened": opened.strip() if isinstance(opened, str) and opened.strip() else None,
+                "closed": closed.strip() if isinstance(closed, str) and closed.strip() else None,
+            }
+        )
+    return serialized
 
 
 def serialize_applicant(applicant: CreditApplicant) -> str:
@@ -18,9 +73,32 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
         applicant: The applicant to serialize.
 
     Returns:
-        The applicant as a single serialized string (CSV/JSON format).
+        The applicant as a single serialized string (JSON row).
     """
-    raise NotImplementedError
+    if not isinstance(applicant, CreditApplicant):
+        raise TypeError("Expected a CreditApplicant instance.")
+
+    applicant_id = _safe_str(getattr(applicant, "applicant_id", None), "").upper()
+    if not applicant_id:
+        raise ValueError("Applicant must have a non-empty applicant_id.")
+
+    raw_accounts = getattr(applicant, "accounts", None)
+    if raw_accounts is None:
+        raw_accounts = getattr(applicant, "credit_accounts", [])
+
+    payload = {
+        "applicant_id": applicant_id,
+        "name": _safe_str(getattr(applicant, "name", None), ""),
+        "age": _safe_int(getattr(applicant, "age", None), 0),
+        "monthly_income": _safe_float(getattr(applicant, "monthly_income", None), 0.0),
+        "monthly_expenses": _safe_float(getattr(applicant, "monthly_expenses", None), 0.0),
+        "total_debt": _safe_float(getattr(applicant, "total_debt", None), 0.0),
+        "credit_limit": _safe_float(getattr(applicant, "credit_limit", None), 0.0),
+        "current_balance": _safe_float(getattr(applicant, "current_balance", None), 0.0),
+        "accounts": _serialize_accounts(raw_accounts),
+    }
+
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
 
 
 def save_applicant_record(serialized_record: str,
