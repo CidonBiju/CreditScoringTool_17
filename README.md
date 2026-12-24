@@ -75,3 +75,20 @@ python -m unittest discover -s gu12 -t . -p "test_simplified_summary.py" -v
 
 The [testing guide](evidence/gu12/issue19-simplified-summary.md) includes
 per-technique commands, coverage instructions, expected outputs and the outstanding menu check.
+
+### Historical Score Tracking (#13)
+
+Extract the entire project into a writable folder. In PyCharm, open the folder
+containing `main.py` and select a Python 3.10+ interpreter. Open **View → Tool
+Windows → Terminal** at that folder. The chart and tests use the standard library.
+
+```sh
+python -m unittest discover -s gu12 -t . -p "test_score_history.py" -v
+python -c "from datetime import date; from scoring.credit_scoring import format_score_history; print(format_score_history([dict(month=date.today().strftime('%Y-%m'), score=630)], 3))"
+```
+
+The demo shows two missing months and a current score of 630. The default
+chart spans 12 calendar months. Supply the applicant's newest-first
+`score_history` to `format_score_history` and print its return value.
+See the [test results and path conditions](evidence/gu12/issue13-historical-score-tracking.md)
+for individual test commands, coverage and the outstanding application check.
