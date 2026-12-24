@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+from pathlib import Path
 from typing import Any
 
 from ingestion.credit_applicant import CreditApplicant
@@ -101,8 +103,10 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
 
 
-def save_applicant_record(serialized_record: str,
-                          file_path: str = DEFAULT_DATA_FILE) -> bool:
+def save_applicant_record(
+    serialized_record: str,
+    file_path: str = DEFAULT_DATA_FILE,
+) -> bool:
     """US-M1-06: Append a serialized applicant row to the data file.
 
     Verifies the directory path and write permission, flushes the
@@ -115,7 +119,33 @@ def save_applicant_record(serialized_record: str,
     Returns:
         True if the record was saved, otherwise False.
     """
-    raise NotImplementedError
+    if not isinstance(serialized_record, str):
+        return False
+
+    cleaned_record = serialized_record.strip()
+    if not cleaned_record or "\n" in cleaned_record or "\r" in cleaned_record:
+        return False
+
+    if not isinstance(file_path, (str, Path)) or not str(file_path).strip():
+        return False
+
+    target = Path(file_path)
+    parent = target.parent
+
+    try:
+        parent.mkdir(parents=True, exist_ok=True)
+        if not os.access(parent, os.W_OK):
+            return False
+        if target.exists() and (target.is_dir() or not os.access(target, os.W_OK)):
+            return False
+
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write(f"{cleaned_record}\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        return True
+    except OSError:
+        return False
 
 
 def load_applicant_records(file_path: str = DEFAULT_DATA_FILE) -> list:
