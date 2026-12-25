@@ -6,8 +6,10 @@ Uses the Module 2 metrics profile to produce and explain the final
 credit score (300 to 850).
 """
 
+from datetime import date
 from math import isfinite
 from operator import itemgetter
+from re import fullmatch
 
 from ingestion.credit_applicant import CreditApplicant
 
@@ -56,19 +58,58 @@ def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
 
 
 def format_score_history(score_history: list, months: int = 12) -> str:
-    """US-M3-03: Show the applicant's score trend over the last 12 months.
+    """US-M3-03: Return a monthly text chart ending in the current month.
 
-    Text-based only (the brief allows no GUI), e.g. a text bar chart.
-
-    Args:
-        score_history: Past scores, newest first, as dicts with keys
-            "month" and "score".
-        months: How many months to show.
-
-    Returns:
-        The score history as a printable text chart.
+    Accept 1 to 12 months and a newest-first list of unique YYYY-MM entries
+    with integer scores from 300 to 850. Reject malformed or future records
+    with ValueError. Show gaps explicitly and preserve the input order.
     """
-    raise NotImplementedError
+    if type(months) is not int or not 1 <= months <= 12:
+        raise ValueError("months must be an integer from 1 to 12")
+    if not isinstance(score_history, list):
+        raise ValueError("score_history must be a list")
+
+    # Zero-based month numbers keep December and January one step apart.
+    today = date.today()
+    current = today.year * 12 + today.month - 1
+    first = current - months + 1
+    previous = current + 1
+    scores = {}
+    for entry in score_history:
+        if not isinstance(entry, dict):
+            raise ValueError("Each history entry must be a dictionary")
+        month = entry.get("month")
+        score = entry.get("score")
+        if not isinstance(month, str) or not fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month):
+            raise ValueError("Expected a month in YYYY-MM format")
+        year = int(month[:4])
+        if year == 0:
+            raise ValueError("Year must be positive")
+        index = year * 12 + int(month[5:]) - 1
+        if index > current:
+            raise ValueError("History cannot contain a future month")
+        if index >= previous:
+            raise ValueError("Months must be unique and newest first")
+        if type(score) is not int or not 300 <= score <= 850:
+            raise ValueError("score must be an integer from 300 to 850")
+        previous = index
+        if index >= first:
+            scores[index] = score
+
+    if not scores:
+        return "No scores in this period."
+
+    rows = ["Credit score history (each # = 10 points above 300)"]
+    for index in range(first, current + 1):
+        year, month_offset = divmod(index, 12)
+        label = f"{year:04d}-{month_offset + 1:02d}"
+        if index in scores:
+            score = scores[index]
+            bar = "#" * ((score - 300) // 10)
+            rows.append(f"{label} | {score} | {bar}".rstrip())
+        else:
+            rows.append(f"{label} | No score")
+    return "\n".join(rows)
 
 
 def apply_weighting_profile(metrics_profile: dict,
