@@ -109,3 +109,21 @@ exactly 20-point fall gives an empty string. The caller should display the
 message only when it is non-empty. See the [acceptance checks and test
 results](evidence/gu12/issue15-score-alerts.md) for the menu dependency,
 per-technique commands, coverage and path analysis.
+
+### Peer Comparison (#16)
+
+Extract the project, open the folder containing `main.py` in PyCharm,
+select Python 3.10+ and open **View → Tool Windows → Terminal** at that
+folder. The comparison and tests use the standard library.
+
+```sh
+python -m unittest discover -s gu12 -t . -p "test_peer_comparison.py" -v
+python -c "from ingestion.credit_applicant import CreditApplicant as A; from scoring.credit_scoring import compare_with_age_bracket as compare; print(compare(630, 25, [A('APP-01', 'One', 25, score_history=[{'score': 630}]), A('APP-02', 'Two', 34, score_history=[{'score': 650}])]))"
+```
+
+Expect `{'age_bracket': '25-34', 'bracket_average': 640.0, 'difference': -10.0}`.
+The example includes the applicant in the supplied group. Supply the latest
+scores from a consistent weighting profile. The comparison leaves the credit
+score and lending decision unchanged. See the [test results and path
+conditions](evidence/gu12/issue16-peer-comparison.md) for the age bands,
+individual runs, coverage and pending menu check.
