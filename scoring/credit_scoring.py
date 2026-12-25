@@ -7,6 +7,7 @@ credit score (300 to 850).
 """
 
 from datetime import date
+from decimal import Decimal
 from math import isfinite
 from operator import itemgetter
 from re import fullmatch
@@ -145,20 +146,20 @@ def apply_weighting_profile(metrics_profile: dict,
         if type(value) not in (int, float) or not 0 <= value <= 100:
             raise ValueError(f"{name} must be a number between 0 and 100")
 
+    # Keep decimal inputs exact through the final round, including half-point ties.
     factor_scores = {
-        "payment_history": payment_score,
-        "dti": 100 - dti,
-        "utilisation": 100 - utilisation,
+        "payment_history": Decimal(str(payment_score)),
+        "dti": 100 - Decimal(str(dti)),
+        "utilisation": 100 - Decimal(str(utilisation)),
     }
     weights = weights_by_profile[profile_name]
-
-    breakdown = {
-        name: (value - 50) * weights[name] * 5.5
+    contributions = {
+        name: (value - 50) * Decimal(str(weights[name])) * Decimal("5.5")
         for name, value in factor_scores.items()
     }
     return {
-        "score": round(575 + sum(breakdown.values())),
-        "score_breakdown": breakdown,
+        "score": round(575 + sum(contributions.values())),
+        "score_breakdown": {name: float(points) for name, points in contributions.items()},
         "profile": profile_name,
     }
 
