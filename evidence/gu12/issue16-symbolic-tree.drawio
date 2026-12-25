@@ -1,0 +1,241 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="hWzasuvBinFFfSg8ZkQE">
+    <mxGraphModel dx="1402" dy="1470" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=20;strokeWidth=1.7;whiteSpace=wrap;" value="Start&#xa;compare_with_age_bracket(score, age, all_applicants)" vertex="1">
+          <mxGeometry height="86" width="540" x="282" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="score" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="type(score) is not int&#xa;or not 300 &lt;= score &lt;= 850" vertex="1">
+          <mxGeometry height="148" width="460" x="322" y="149" as="geometry" />
+        </mxCell>
+        <mxCell id="P1" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid score" vertex="1">
+          <mxGeometry height="90" width="294" x="205" y="353" as="geometry" />
+        </mxCell>
+        <mxCell id="age" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="type(age) is not int&#xa;or not 18 &lt;= age &lt;= 120" vertex="1">
+          <mxGeometry height="140" width="419" x="542.5" y="328" as="geometry" />
+        </mxCell>
+        <mxCell id="P2" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid age" vertex="1">
+          <mxGeometry height="88" width="285" x="406.5" y="526" as="geometry" />
+        </mxCell>
+        <mxCell id="list" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not isinstance(all_applicants, list)" vertex="1">
+          <mxGeometry height="127" width="462" x="724" y="506.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P3" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid applicant list" vertex="1">
+          <mxGeometry height="88" width="305" x="578.5" y="703" as="geometry" />
+        </mxCell>
+        <mxCell id="setup" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="cutoffs = (25, 35, 45, 55, 65)&#xa;band = bisect_right(cutoffs, age)&#xa;Set label to the matching age bracket&#xa;scores = {}" vertex="1">
+          <mxGeometry height="141" width="474" x="942" y="676.5" as="geometry" />
+        </mxCell>
+        <mxCell id="loop" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Another applicant&#xa;in all_applicants?" vertex="1">
+          <mxGeometry height="146" width="434" x="962" y="868" as="geometry" />
+        </mxCell>
+        <mxCell id="empty" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not scores" vertex="1">
+          <mxGeometry height="115" width="343" x="335.5" y="1090.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P11" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;No scores for this age bracket" vertex="1">
+          <mxGeometry height="91" width="358" x="63" y="1271.5" as="geometry" />
+        </mxCell>
+        <mxCell id="mean" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="average = round(&#xa;Decimal(sum(scores.values()))&#xa;/ len(scores), 2)" vertex="1">
+          <mxGeometry height="109" width="428" x="558" y="1262.5" as="geometry" />
+        </mxCell>
+        <mxCell id="ret" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Return the comparison&#xa;&quot;age_bracket&quot; → label&#xa;&quot;bracket_average&quot; → float(average)&#xa;&quot;difference&quot; → float(score - average)" vertex="1">
+          <mxGeometry height="132" width="414" x="565" y="1418" as="geometry" />
+        </mxCell>
+        <mxCell id="P12" parent="1" style="rounded=1;arcSize=18;dashed=1;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="One eligible score&#xa;score = 600, age = 35&#xa;average = 580.0&#xa;difference = +20.0" vertex="1">
+          <mxGeometry height="125" width="402" x="349" y="1630.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P13" parent="1" style="rounded=1;arcSize=18;dashed=1;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Two eligible scores&#xa;score = 600, age = 35&#xa;average = (580 + 640) / 2 = 610.0&#xa;difference = −10.0" vertex="1">
+          <mxGeometry height="125" width="402" x="793" y="1630.5" as="geometry" />
+        </mxCell>
+        <mxCell id="member" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not isinstance(applicant,&#xa;CreditApplicant)" vertex="1">
+          <mxGeometry height="142" width="481" x="1210.5" y="1077" as="geometry" />
+        </mxCell>
+        <mxCell id="P4" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid applicant type" vertex="1">
+          <mxGeometry height="91" width="312" x="1071" y="1280.5" as="geometry" />
+        </mxCell>
+        <mxCell id="years" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="type(applicant.age) is not int&#xa;or not 18 &lt;= applicant.age &lt;= 120" vertex="1">
+          <mxGeometry height="161" width="525" x="1412.5" y="1245.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P5" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid applicant age" vertex="1">
+          <mxGeometry height="91" width="313" x="1289.5" y="1470.5" as="geometry" />
+        </mxCell>
+        <mxCell id="match" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="bisect_right(cutoffs,&#xa;applicant.age) != band" vertex="1">
+          <mxGeometry height="150" width="498" x="1655" y="1441" as="geometry" />
+        </mxCell>
+        <mxCell id="skipBand" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Different age bracket&#xa;Continue to the next applicant" vertex="1">
+          <mxGeometry height="93" width="354" x="1513" y="1650.5" as="geometry" />
+        </mxCell>
+        <mxCell id="history" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="history = applicant.score_history" vertex="1">
+          <mxGeometry height="81" width="380" x="1928" y="1656.5" as="geometry" />
+        </mxCell>
+        <mxCell id="validHistory" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not isinstance(history, list)" vertex="1">
+          <mxGeometry height="123" width="387" x="1924.5" y="1790.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P6" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid score history" vertex="1">
+          <mxGeometry height="90" width="305" x="1769.5" y="1970" as="geometry" />
+        </mxCell>
+        <mxCell id="noHistory" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not history" vertex="1">
+          <mxGeometry height="115" width="310" x="2159" y="1957.5" as="geometry" />
+        </mxCell>
+        <mxCell id="skipHistory" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Empty score history&#xa;Continue to the next applicant" vertex="1">
+          <mxGeometry height="93" width="338" x="1950" y="2129.5" as="geometry" />
+        </mxCell>
+        <mxCell id="latest" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="latest = history[0]" vertex="1">
+          <mxGeometry height="75" width="295" x="2361.5" y="2138.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dict" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not isinstance(latest, dict)" vertex="1">
+          <mxGeometry height="128" width="393" x="2312.5" y="2260" as="geometry" />
+        </mxCell>
+        <mxCell id="P7" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid latest score entry" vertex="1">
+          <mxGeometry height="88" width="323" x="2153.5" y="2438" as="geometry" />
+        </mxCell>
+        <mxCell id="points" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="points = latest.get(&quot;score&quot;)" vertex="1">
+          <mxGeometry height="75" width="333" x="2536.5" y="2444.5" as="geometry" />
+        </mxCell>
+        <mxCell id="validPoints" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="type(points) is not int&#xa;or not 300 &lt;= points &lt;= 850" vertex="1">
+          <mxGeometry height="149" width="465" x="2470.5" y="2569.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P8" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for invalid latest score" vertex="1">
+          <mxGeometry height="91" width="315" x="2351.5" y="2759.5" as="geometry" />
+        </mxCell>
+        <mxCell id="key" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="key = applicant.applicant_id" vertex="1">
+          <mxGeometry height="79" width="329" x="2732.5" y="2765.5" as="geometry" />
+        </mxCell>
+        <mxCell id="validKey" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="not isinstance(key, str)&#xa;or not key.strip()" vertex="1">
+          <mxGeometry height="143" width="435" x="2679.5" y="2894.5" as="geometry" />
+        </mxCell>
+        <mxCell id="P9" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="Raise ValueError&#xa;for missing applicant ID" vertex="1">
+          <mxGeometry height="87" width="302" x="2556" y="3082.5" as="geometry" />
+        </mxCell>
+        <mxCell id="normalise" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="key = key.strip().upper()" vertex="1">
+          <mxGeometry height="76" width="311" x="2931.5" y="3088" as="geometry" />
+        </mxCell>
+        <mxCell id="duplicate" parent="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="key in scores" vertex="1">
+          <mxGeometry height="114" width="335" x="2919.5" y="3220" as="geometry" />
+        </mxCell>
+        <mxCell id="P10" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="P10 · Raise ValueError&#xa;for duplicate applicant ID" vertex="1">
+          <mxGeometry height="92" width="317" x="2733.5" y="3387" as="geometry" />
+        </mxCell>
+        <mxCell id="add" parent="1" style="rounded=1;arcSize=18;html=0;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.7;whiteSpace=wrap;" value="scores[key] = points&#xa;Continue to the next applicant" vertex="1">
+          <mxGeometry height="93" width="350" x="3107" y="3386.5" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-score" edge="1" parent="1" source="start" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="score" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P1" edge="1" parent="1" source="score" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P1" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-age" edge="1" parent="1" source="score" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="age" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P2" edge="1" parent="1" source="age" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P2" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-list" edge="1" parent="1" source="age" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="list" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P3" edge="1" parent="1" source="list" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P3" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-setup" edge="1" parent="1" source="list" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="setup" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-loop" edge="1" parent="1" source="setup" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="loop" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-empty" edge="1" parent="1" source="loop" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="empty" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-member" edge="1" parent="1" source="loop" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="member" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P11" edge="1" parent="1" source="empty" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P11" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-mean" edge="1" parent="1" source="empty" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="mean" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-ret" edge="1" parent="1" source="mean" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="ret" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P12" edge="1" parent="1" source="ret" style="endArrow=none;dashed=1;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P13" edge="1" parent="1" source="ret" style="endArrow=none;dashed=1;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P13" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P4" edge="1" parent="1" source="member" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P4" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-years" edge="1" parent="1" source="member" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="years" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P5" edge="1" parent="1" source="years" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P5" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-match" edge="1" parent="1" source="years" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="match" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-skipBand" edge="1" parent="1" source="match" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="skipBand" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-history" edge="1" parent="1" source="match" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="history" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-validHistory" edge="1" parent="1" source="history" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="validHistory" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P6" edge="1" parent="1" source="validHistory" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P6" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-noHistory" edge="1" parent="1" source="validHistory" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="noHistory" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-skipHistory" edge="1" parent="1" source="noHistory" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="skipHistory" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-latest" edge="1" parent="1" source="noHistory" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="latest" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-dict" edge="1" parent="1" source="latest" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="dict" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P7" edge="1" parent="1" source="dict" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P7" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-points" edge="1" parent="1" source="dict" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="points" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-validPoints" edge="1" parent="1" source="points" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="validPoints" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P8" edge="1" parent="1" source="validPoints" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P8" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-key" edge="1" parent="1" source="validPoints" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="key" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-validKey" edge="1" parent="1" source="key" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="validKey" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P9" edge="1" parent="1" source="validKey" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P9" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-normalise" edge="1" parent="1" source="validKey" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="normalise" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-duplicate" edge="1" parent="1" source="normalise" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="duplicate" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-P10" edge="1" parent="1" source="duplicate" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P10" value="True">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-add" edge="1" parent="1" source="duplicate" style="endArrow=classic;endFill=1;endSize=9;strokeWidth=1.8;fontSize=20;fontStyle=1;html=1;rounded=0;labelBackgroundColor=default;labelPadding=3;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="add" value="False">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
