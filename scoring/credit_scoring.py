@@ -6,6 +6,7 @@ Uses the Module 2 metrics profile to produce and explain the final
 credit score (300 to 850).
 """
 
+from bisect import bisect_right
 from datetime import date
 from decimal import Decimal
 from math import isfinite
@@ -215,17 +216,60 @@ def check_score_drop_alert(score_history: list) -> str:
 
 def compare_with_age_bracket(score: int, age: int,
                              all_applicants: list) -> dict:
-    """US-M3-06: Compare the score with the average for the age bracket.
+    """US-M3-06: Compare a score with the mean of its supplied age group.
 
-    Args:
-        score: The applicant's credit score.
-        age: The applicant's age.
-        all_applicants: Every stored CreditApplicant with a score.
+    Use one newest score per applicant, including the subject if supplied.
+    Ignore other age bands and empty histories. Raise ValueError for bad
+    input, duplicate scored IDs in the band or no usable scores.
 
-    Returns:
-        {"age_bracket": str, "bracket_average": float, "difference": float}
+    Return age_bracket (str), bracket_average and difference (floats).
+    Difference is the target minus the mean rounded to two decimal places.
     """
-    raise NotImplementedError
+    if type(score) is not int or not 300 <= score <= 850:
+        raise ValueError("score must be an integer from 300 to 850")
+    if type(age) is not int or not 18 <= age <= 120:
+        raise ValueError("age must be an integer from 18 to 120")
+    if not isinstance(all_applicants, list):
+        raise ValueError("all_applicants must be a list")
+
+    # Each cut-off starts a new band. The final band includes age 120.
+    cutoffs = (25, 35, 45, 55, 65)
+    band = bisect_right(cutoffs, age)
+    label = ("18-24", "25-34", "35-44", "45-54", "55-64", "65+")[band]
+    scores = {}
+    for applicant in all_applicants:
+        if not isinstance(applicant, CreditApplicant):
+            raise ValueError("Expected a CreditApplicant")
+        if type(applicant.age) is not int or not 18 <= applicant.age <= 120:
+            raise ValueError("Invalid applicant age")
+        if bisect_right(cutoffs, applicant.age) != band:
+            continue
+
+        history = applicant.score_history
+        if not isinstance(history, list):
+            raise ValueError("score_history must be a list")
+        if not history:
+            continue
+        latest = history[0]
+        if not isinstance(latest, dict):
+            raise ValueError("Latest score entry must be a dictionary")
+        points = latest.get("score")
+        if type(points) is not int or not 300 <= points <= 850:
+            raise ValueError("Invalid latest score")
+
+        key = applicant.applicant_id
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Missing applicant ID")
+        key = key.strip().upper()
+        if key in scores:
+            raise ValueError("Duplicate applicant ID in age bracket")
+        scores[key] = points
+
+    if not scores:
+        raise ValueError("No scores available for this age bracket")
+    average = round(Decimal(sum(scores.values())) / len(scores), 2)
+    return {"age_bracket": label, "bracket_average": float(average),
+            "difference": float(score - average)}
 
 
 def flag_score_caps(metrics_profile: dict, score: int) -> list:
