@@ -92,3 +92,20 @@ chart spans 12 calendar months. Supply the applicant's newest-first
 `score_history` to `format_score_history` and print its return value.
 See the [test results and path conditions](evidence/gu12/issue13-historical-score-tracking.md)
 for individual test commands, coverage and the outstanding application check.
+
+### Score Alerts (#15)
+
+Extract the project, open the folder containing `main.py` in PyCharm and
+choose a Python 3.10+ interpreter. In **View → Tool Windows → Terminal**,
+run these commands from that folder. No extra packages are needed.
+
+```sh
+python -m unittest discover -s gu12 -t . -p "test_score_alerts.py" -v
+python -c "from scoring.credit_scoring import check_score_drop_alert; print(check_score_drop_alert([dict(month='2026-01', score=630), dict(month='2025-12', score=651)]))"
+```
+
+The example reports a 21-point drop. Change 651 to 650 to check that an
+exactly 20-point fall gives an empty string. The caller should display the
+message only when it is non-empty. See the [acceptance checks and test
+results](evidence/gu12/issue15-score-alerts.md) for the menu dependency,
+per-technique commands, coverage and path analysis.
