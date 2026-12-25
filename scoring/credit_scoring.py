@@ -164,15 +164,52 @@ def apply_weighting_profile(metrics_profile: dict,
 
 
 def check_score_drop_alert(score_history: list) -> str:
-    """US-M3-05: Alert if the score fell by more than 20 points in a month.
+    """US-M3-05: Warn about a drop over 20 points in the latest monthly pair.
 
-    Args:
-        score_history: Past scores, newest first.
-
-    Returns:
-        An alert message, or an empty string if there is no alert.
+    Inspect at most two newest-first records. Invalid records raise ValueError.
+    Return an empty string for insufficient data, a gap or no qualifying drop.
     """
-    raise NotImplementedError
+    if not isinstance(score_history, list):
+        raise ValueError("score_history must be a list")
+
+    today = date.today()
+    current = today.year * 12 + today.month - 1
+    indices = []
+    for entry in score_history[:2]:
+        if not isinstance(entry, dict):
+            raise ValueError("Each history entry must be a dictionary")
+        month = entry.get("month")
+        score = entry.get("score")
+        if not isinstance(month, str) or not fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month):
+            raise ValueError("Expected a month in YYYY-MM format")
+        year = int(month[:4])
+        if year == 0:
+            raise ValueError("Year must be positive")
+        index = year * 12 + int(month[5:]) - 1
+        if index > current:
+            raise ValueError("History cannot contain a future month")
+        if type(score) is not int or not 300 <= score <= 850:
+            raise ValueError("score must be an integer from 300 to 850")
+        indices.append(index)
+
+    if len(indices) < 2:
+        return ""
+    # December and January have consecutive indices even across a year boundary.
+    interval = indices[0] - indices[1]
+    if interval <= 0:
+        raise ValueError("Months must be unique and newest first")
+    if interval > 1:
+        return ""
+
+    latest, previous = score_history[:2]
+    drop = previous["score"] - latest["score"]
+    if drop <= 20:
+        return ""
+    return (
+        f"Your credit score dropped by {drop} points from {previous['score']} "
+        f"({previous['month']}) to {latest['score']} ({latest['month']}). "
+        "Check your credit report for errors or unfamiliar activity."
+    )
 
 
 def compare_with_age_bracket(score: int, age: int,
