@@ -18,7 +18,7 @@ class TestUSM105StatementBranch(unittest.TestCase):
         ]
         parsed = json.loads(serialize_applicant(app))
         self.assertEqual(len(parsed["accounts"]), 1)
-        self.assertEqual(parsed["accounts"][0]["name"], "Amex")
+        self.assertEqual(parsed["accounts"][0]["type"], "Amex")
         self.assertEqual(parsed["accounts"][0]["closed"], "2022-01-01")
 
 

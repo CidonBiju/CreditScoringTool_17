@@ -17,10 +17,11 @@ class TestUSM105Mutation(unittest.TestCase):
                 "name",
                 "age",
                 "monthly_income",
-                "monthly_expenses",
-                "total_debt",
-                "credit_limit",
-                "current_balance",
+                "income_type",
+                "housing_payment",
+                "loan_payments",
+                "card_balance",
+                "card_min_payment",
                 "accounts",
             }.issubset(parsed.keys())
         )
