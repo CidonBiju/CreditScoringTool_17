@@ -26,7 +26,7 @@ class TestUSM105EquivalencePartitioning(unittest.TestCase):
         self.assertEqual(parsed["applicant_id"], "APP-2001")
         self.assertEqual(parsed["accounts"][0]["opened"], "2020-11-01")
         self.assertIsNone(parsed["accounts"][0]["closed"])
-        self.assertEqual(parsed["accounts"][0]["current_balance"], 1200.56)
+        self.assertEqual(parsed["accounts"][0]["balance"], 1200.56)
 
     def test_non_applicant_raises_type_error(self) -> None:
         with self.assertRaises(TypeError):

@@ -12,13 +12,13 @@ class TestUSM105ConditionTesting(unittest.TestCase):
         app = CreditApplicant(applicant_id="APP-4001", name="Dan", age=33)
         app.age = True  # bool must not be treated as int 1
         app.monthly_income = float("nan")
-        app.monthly_expenses = float("inf")
+        app.housing_payment = float("inf")
         app.accounts = "not-a-list"
 
         parsed = json.loads(serialize_applicant(app))
         self.assertEqual(parsed["age"], 0)
         self.assertEqual(parsed["monthly_income"], 0.0)
-        self.assertEqual(parsed["monthly_expenses"], 0.0)
+        self.assertEqual(parsed["housing_payment"], 0.0)
         self.assertEqual(parsed["accounts"], [])
 
 

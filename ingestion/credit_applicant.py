@@ -4,6 +4,10 @@ Owner: Ashvin (Module 1). Other modules read these attributes, so any
 change to an attribute name must be agreed with the whole group.
 """
 
+from __future__ import annotations
+
+from typing import Any, Optional
+
 
 class CreditApplicant:
     """One loan applicant and all of their financial data.
@@ -30,18 +34,23 @@ class CreditApplicant:
             keys "month" (e.g. "2026-11") and "score".
     """
 
-    def __init__(self, applicant_id: str, name: str, age: int,
-                 monthly_income: float = 0.0,
-                 income_type: str = "salaried",
-                 housing_payment: float = 0.0,
-                 loan_payments: float = 0.0,
-                 card_balance: float = 0.0,
-                 card_min_payment: float = 0.0,
-                 accounts: list = None,
-                 payment_records: list = None,
-                 public_records: list = None,
-                 searches: list = None,
-                 score_history: list = None) -> None:
+    def __init__(
+        self,
+        applicant_id: str,
+        name: str,
+        age: int,
+        monthly_income: float = 0.0,
+        income_type: str = "salaried",
+        housing_payment: float = 0.0,
+        loan_payments: float = 0.0,
+        card_balance: float = 0.0,
+        card_min_payment: float = 0.0,
+        accounts: Optional[list[dict[str, Any]]] = None,
+        payment_records: Optional[list[str]] = None,
+        public_records: Optional[list[dict[str, Any]]] = None,
+        searches: Optional[list[dict[str, Any]]] = None,
+        score_history: Optional[list[dict[str, Any]]] = None,
+    ) -> None:
         self.applicant_id = applicant_id
         self.name = name
         self.age = age
@@ -51,11 +60,14 @@ class CreditApplicant:
         self.loan_payments = loan_payments
         self.card_balance = card_balance
         self.card_min_payment = card_min_payment
-        self.accounts = accounts if accounts is not None else []
-        self.payment_records = (payment_records
-                                if payment_records is not None else [])
-        self.public_records = (public_records
-                               if public_records is not None else [])
-        self.searches = searches if searches is not None else []
-        self.score_history = (score_history
-                              if score_history is not None else [])
+        self.accounts = list(accounts) if accounts is not None else []
+        self.payment_records = (
+            list(payment_records) if payment_records is not None else []
+        )
+        self.public_records = (
+            list(public_records) if public_records is not None else []
+        )
+        self.searches = list(searches) if searches is not None else []
+        self.score_history = (
+            list(score_history) if score_history is not None else []
+        )

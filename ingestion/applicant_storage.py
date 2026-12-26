@@ -9,7 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 from ingestion.credit_applicant import CreditApplicant
 
@@ -53,13 +53,25 @@ def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
             continue
         opened = acc.get("opened")
         closed = acc.get("closed")
+        raw_balance = acc.get("balance", acc.get("current_balance", 0.0))
+        raw_limit = acc.get("limit", acc.get("credit_limit", 0.0))
         serialized.append(
             {
-                "name": _safe_str(acc.get("name"), ""),
-                "credit_limit": _safe_float(acc.get("credit_limit"), 0.0),
-                "current_balance": _safe_float(acc.get("current_balance"), 0.0),
-                "opened": opened.strip() if isinstance(opened, str) and opened.strip() else None,
-                "closed": closed.strip() if isinstance(closed, str) and closed.strip() else None,
+                "id": _safe_str(acc.get("id"), ""),
+                "type": _safe_str(acc.get("type", acc.get("name")), ""),
+                "balance": _safe_float(raw_balance, 0.0),
+                "limit": _safe_float(raw_limit, 0.0),
+                "status": _safe_str(acc.get("status"), ""),
+                "opened": (
+                    opened.strip()
+                    if isinstance(opened, str) and opened.strip()
+                    else None
+                ),
+                "closed": (
+                    closed.strip()
+                    if isinstance(closed, str) and closed.strip()
+                    else None
+                ),
             }
         )
     return serialized
@@ -92,12 +104,30 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
         "applicant_id": applicant_id,
         "name": _safe_str(getattr(applicant, "name", None), ""),
         "age": _safe_int(getattr(applicant, "age", None), 0),
-        "monthly_income": _safe_float(getattr(applicant, "monthly_income", None), 0.0),
-        "monthly_expenses": _safe_float(getattr(applicant, "monthly_expenses", None), 0.0),
-        "total_debt": _safe_float(getattr(applicant, "total_debt", None), 0.0),
-        "credit_limit": _safe_float(getattr(applicant, "credit_limit", None), 0.0),
-        "current_balance": _safe_float(getattr(applicant, "current_balance", None), 0.0),
+        "monthly_income": _safe_float(
+            getattr(applicant, "monthly_income", None), 0.0
+        ),
+        "income_type": (
+            _safe_str(getattr(applicant, "income_type", None), "salaried")
+            or "salaried"
+        ),
+        "housing_payment": _safe_float(
+            getattr(applicant, "housing_payment", None), 0.0
+        ),
+        "loan_payments": _safe_float(
+            getattr(applicant, "loan_payments", None), 0.0
+        ),
+        "card_balance": _safe_float(
+            getattr(applicant, "card_balance", None), 0.0
+        ),
+        "card_min_payment": _safe_float(
+            getattr(applicant, "card_min_payment", None), 0.0
+        ),
         "accounts": _serialize_accounts(raw_accounts),
+        "payment_records": list(getattr(applicant, "payment_records", []) or []),
+        "public_records": list(getattr(applicant, "public_records", []) or []),
+        "searches": list(getattr(applicant, "searches", []) or []),
+        "score_history": list(getattr(applicant, "score_history", []) or []),
     }
 
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
@@ -105,7 +135,7 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
 
 def save_applicant_record(
     serialized_record: str,
-    file_path: str = DEFAULT_DATA_FILE,
+    file_path: Union[str, Path] = DEFAULT_DATA_FILE,
 ) -> bool:
     """US-M1-06: Append a serialized applicant row to the data file.
 
@@ -136,7 +166,9 @@ def save_applicant_record(
         parent.mkdir(parents=True, exist_ok=True)
         if not os.access(parent, os.W_OK):
             return False
-        if target.exists() and (target.is_dir() or not os.access(target, os.W_OK)):
+        if target.exists() and (
+            target.is_dir() or not os.access(target, os.W_OK)
+        ):
             return False
 
         with target.open("a", encoding="utf-8") as handle:
@@ -148,7 +180,9 @@ def save_applicant_record(
         return False
 
 
-def load_applicant_records(file_path: str = DEFAULT_DATA_FILE) -> list:
+def load_applicant_records(
+    file_path: Union[str, Path] = DEFAULT_DATA_FILE,
+) -> list:
     """US-M1-07: Read every raw row from the data file into memory.
 
     Handles a missing file, an empty file, permission errors and read
@@ -190,4 +224,74 @@ def parse_applicant_records(raw_rows: list) -> tuple:
     Returns:
         (list of CreditApplicant objects, list of skipped-row messages)
     """
-    raise NotImplementedError
+    applicants: list[CreditApplicant] = []
+    skipped: list[str] = []
+
+    if not isinstance(raw_rows, list):
+        return applicants, ["raw_rows must be a list."]
+
+    for idx, row in enumerate(raw_rows, start=1):
+        if not isinstance(row, str):
+            skipped.append(f"Row {idx}: skipped non-string row.")
+            continue
+
+        cleaned = row.strip()
+        if not cleaned:
+            skipped.append(f"Row {idx}: skipped blank row.")
+            continue
+
+        try:
+            payload = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            skipped.append(f"Row {idx}: invalid JSON ({exc.msg}).")
+            continue
+
+        if not isinstance(payload, dict):
+            skipped.append(f"Row {idx}: JSON payload must be an object.")
+            continue
+
+        applicant_id = _safe_str(payload.get("applicant_id"), "").upper()
+        if not applicant_id:
+            skipped.append(f"Row {idx}: missing or blank applicant_id.")
+            continue
+
+        name = _safe_str(payload.get("name"), "")
+        age = _safe_int(payload.get("age"), 0)
+
+        applicant = CreditApplicant(
+            applicant_id=applicant_id,
+            name=name,
+            age=age,
+            monthly_income=_safe_float(payload.get("monthly_income"), 0.0),
+            income_type=(
+                _safe_str(payload.get("income_type"), "salaried") or "salaried"
+            ),
+            housing_payment=_safe_float(payload.get("housing_payment"), 0.0),
+            loan_payments=_safe_float(payload.get("loan_payments"), 0.0),
+            card_balance=_safe_float(payload.get("card_balance"), 0.0),
+            card_min_payment=_safe_float(payload.get("card_min_payment"), 0.0),
+            accounts=_serialize_accounts(payload.get("accounts")),
+            payment_records=(
+                payload.get("payment_records")
+                if isinstance(payload.get("payment_records"), list)
+                else []
+            ),
+            public_records=(
+                payload.get("public_records")
+                if isinstance(payload.get("public_records"), list)
+                else []
+            ),
+            searches=(
+                payload.get("searches")
+                if isinstance(payload.get("searches"), list)
+                else []
+            ),
+            score_history=(
+                payload.get("score_history")
+                if isinstance(payload.get("score_history"), list)
+                else []
+            ),
+        )
+        applicants.append(applicant)
+
+    return applicants, skipped
