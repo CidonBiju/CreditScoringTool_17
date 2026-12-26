@@ -1,0 +1,56 @@
+US-M4-08 Final Lending Decision | Sprint 3 | #9
+https://github.com/CidonBiju/CreditScoringTool_17/issues/9
+
+Proposed coursework rules
+H means High Risk (US-M4-01), R means manual review (US-M4-03),
+A means affordable (US-M4-06) and S means suitable (US-M4-07).
+The function consumes the existing flags without recalculating thresholds.
+Issue #9 leaves precedence open. Review takes priority because a flag
+can indicate unreliable data. High Risk also triggers referral if the
+caller has omitted that reason from an otherwise valid review result.
+A smaller suggested amount needs a new assessment before approval.
+
+Condition                              Result     Cases (H,R,A,S)
+R or H                                 REFER      12
+Neither R nor H, and A or S fails      REJECT      3
+Neither R nor H, and both A and S pass APPROVE     1
+
+Control flow graph (true / false successors)
+Entry -> 1. Each error raises ValueError. Outcomes lead to a common exit.
+ 1 Category is a string?                  2 / error
+ 2 Category recognised?                   3 / error
+ 3 Affordability is a dictionary?         4 / error
+ 4 Affordable flag is boolean?            5 / error
+ 5 Suitability is a dictionary?           6 / error
+ 6 Suitable flag is boolean?              7 / error
+ 7 Review is a tuple?                     8 / error
+ 8 Tuple has two items?                   9 / error
+ 9 Review flag is boolean?               10 / error
+10 Reasons are a list?                   11 / error
+11 Flag differs from bool(reasons)?      error / 12
+12 Review required?                      REFER / 13
+13 High Risk?                            REFER / 14
+14 Unaffordable?                         REJECT / 15
+15 Unsuitable?                           REJECT / APPROVE
+
+15 binary predicates including short circuits give complexity 16.
+The control flow suite exercises 11 invalid paths and 5 decision paths.
+Binary edge-vector elimination confirms rank 16. The symbolic suite
+partitions all 16 Boolean assignments above, including combinations
+that upstream functions normally exclude. The concolic seed is Prime,
+clear review, affordable and suitable. Change each flag or category
+separately to flip predicates 12 to 15 and check the unchanged prefix.
+
+Technique          Subtests  Calls  Statements  Branches
+Specification          6       6       12/18     18/30
+Random (seed 408)    250     250       12/18     19/30
+Boundary              14      14       13/18     19/30
+Control flow          16      16       18/18     30/30
+Symbolic              16      16       12/18     19/30
+Concolic               4       5       12/18     19/30
+Combined             306     307       18/18     30/30
+
+Coverage is scoped to make_lending_decision. Integration cases use
+the upstream functions with synthetic inputs. The boundary suite checks
+one penny either side of the 40% debt threshold and GBP 1,000 limit.
+Run python -B -m 239061722_cidon.test.measure_us_m4_08 at the root.

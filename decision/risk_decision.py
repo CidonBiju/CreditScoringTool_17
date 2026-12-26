@@ -351,9 +351,34 @@ def make_lending_decision(risk_category: str, affordability: dict,
         manual_review: Result of requires_manual_review().
 
     Returns:
-        "APPROVE", "REJECT" or "REFER".
+        "APPROVE", "REJECT" or "REFER". Manual review takes priority.
+
+    Raises:
+        ValueError: For an unknown category, malformed decision flags or
+            a review flag inconsistent with the presence of reasons.
     """
-    raise NotImplementedError
+    # Validate the fields used for routing before interpreting any result.
+    if type(risk_category) is not str or risk_category not in (
+            "Prime", "Near Prime", "Subprime", "High Risk"):
+        raise ValueError("Unknown risk category.")
+    if not isinstance(affordability, dict) or type(affordability.get("affordable")) is not bool:
+        raise ValueError("A boolean affordability assessment is required.")
+    if not isinstance(suitability, dict) or type(suitability.get("suitable")) is not bool:
+        raise ValueError("A boolean suitability assessment is required.")
+    if not isinstance(manual_review, tuple) or len(manual_review) != 2:
+        raise ValueError("Expected a review flag and a list of reasons.")
+    required, reasons = manual_review
+    if type(required) is not bool or not isinstance(reasons, list):
+        raise ValueError("Invalid manual review result.")
+    if required != bool(reasons):
+        raise ValueError("Review flag and reasons disagree.")
+
+    # US-M4-03 flags unreliable inputs and High Risk for a human decision.
+    if required or risk_category == "High Risk":
+        return "REFER"
+    if not affordability["affordable"] or not suitability["suitable"]:
+        return "REJECT"
+    return "APPROVE"
 
 
 def generate_decision_summary(decision: str, loan_terms: dict,
