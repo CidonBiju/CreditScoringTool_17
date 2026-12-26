@@ -1,0 +1,107 @@
+US-M4-07 #8 | Python 3.12.0 | baseline 48eba69
+> python -m pytest -q
+695 passed, 5567 subtests passed in 13.57s
+
+> python -m 239061722_cidon.test.measure_us_m4_07
+Conditional predicates: 12
+
+blackbox.specification
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+OK
+Cases passed/failed (subtests): 6/0
+Suitability executions: 6
+Statements: 17/20
+Branches: 16/24
+Missing statement lines: [319, 321, 323]
+Missing branch edges: [(1, 'jump'), (2, 'jump'), (3, 'next'), (4, 'jump'), (5, 'jump'), (6, 'next'), (7, 'jump'), (8, 'next')]
+
+blackbox.random_based
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.044s
+
+OK
+Cases passed/failed (subtests): 250/0
+Suitability executions: 250
+Statements: 16/20
+Branches: 15/24
+Missing statement lines: [319, 321, 323, 328]
+Missing branch edges: [(1, 'jump'), (2, 'jump'), (3, 'next'), (4, 'jump'), (5, 'jump'), (6, 'next'), (7, 'jump'), (8, 'next'), (9, 'next')]
+
+blackbox.boundary_value
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.006s
+
+OK
+Cases passed/failed (subtests): 23/0
+Suitability executions: 26
+Statements: 20/20
+Branches: 24/24
+Missing statement lines: []
+Missing branch edges: []
+
+whitebox.control_flow
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+Cases passed/failed (subtests): 13/0
+Suitability executions: 13
+Statements: 20/20
+Branches: 24/24
+Missing statement lines: []
+Missing branch edges: []
+Independent observed paths: 13/13
+Path 1: ((1, 'jump'),)
+Path 2: ((1, 'next'), (2, 'jump'))
+Path 3: ((1, 'next'), (2, 'next'), (3, 'next'))
+Path 4: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'jump'))
+Path 5: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'jump'))
+Path 6: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'next'))
+Path 7: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'jump'))
+Path 8: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'next'))
+Path 9: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'))
+Path 10: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'next'), (11, 'next'))
+Path 11: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'next'), (11, 'jump'))
+Path 12: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'jump'), (12, 'next'))
+Path 13: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'jump'), (12, 'jump'))
+
+whitebox.symbolic_execution
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+Cases passed/failed (subtests): 8/0
+Suitability executions: 8
+Statements: 13/20
+Branches: 12/24
+Missing statement lines: [319, 321, 323, 328, 330, 331, 332]
+Missing branch edges: [(1, 'jump'), (2, 'jump'), (3, 'next'), (4, 'jump'), (5, 'jump'), (6, 'next'), (7, 'jump'), (8, 'next'), (9, 'next'), (10, 'next'), (11, 'jump'), (11, 'next')]
+
+whitebox.concolic
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+Cases passed/failed (subtests): 3/0
+Suitability executions: 4
+Statements: 16/20
+Branches: 15/24
+Missing statement lines: [319, 321, 323, 332]
+Missing branch edges: [(1, 'jump'), (2, 'jump'), (3, 'next'), (4, 'jump'), (5, 'jump'), (6, 'next'), (7, 'jump'), (8, 'next'), (11, 'next')]
+Path 1: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'jump'), (12, 'jump'))
+Path 2: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'next'))
+Path 3: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'next'), (11, 'jump'))
+Path 4: ((1, 'next'), (2, 'next'), (3, 'jump'), (4, 'next'), (5, 'next'), (6, 'jump'), (7, 'next'), (8, 'jump'), (9, 'jump'), (10, 'jump'), (12, 'next'))
+
+Combined statements: 20/20
+Combined branches: 24/24
+Combined missing statement lines: []
+Combined missing branch edges: []

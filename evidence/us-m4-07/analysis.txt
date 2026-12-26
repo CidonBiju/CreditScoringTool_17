@@ -1,0 +1,55 @@
+US-M4-07 Loan Amount Suitability | Sprint 3 | #8
+https://github.com/CidonBiju/CreditScoringTool_17/issues/8
+
+R is requested principal in GBP. L is the limit from US-M4-04.
+A is the affordable flag from US-M4-06 for the proposed payment.
+Only that boolean is consumed. The caller must assess the same request.
+These proposed coursework rules use the existing limits without adding
+a minimum request or a second repayment threshold.
+
+Condition                  Suitable     Suggestion    Reason
+L = 0                      no           none          No borrowing limit
+L > 0, not A, R > L        no           none          Both checks failed
+L > 0, not A, R <= L       no           none          Repayment failed
+L > 0, A, R > L            no           L             Reassess at limit
+L > 0, A, R <= L           yes          none          Both checks passed
+
+A suggestion is not an approval. Reprice the smaller loan and rerun
+affordability before making an offer. The combined debt ratio does not
+separate existing commitments from the new payment, so scaling principal
+by that ratio could suggest an unaffordable amount.
+
+Control flow graph (true / false successors)
+Entry -> 1. Error and each outcome lead to a common exit.
+ 1 R numeric, excluding bool?      2 / error
+ 2 R > 0?                         3 / error
+ 3 R finite after lower check?     4 / error
+ 4 L numeric, excluding bool?      5 / error
+ 5 L >= 0?                        6 / error
+ 6 L finite after lower check?     7 / error
+ 7 Assessment is dict?            8 / error
+ 8 A boolean?                     9 / error
+ 9 L = 0?                         no limit / 10
+10 Not A?                         11 / 12
+11 R > L?                         both failed / repayment failed
+12 R > L?                         reassess / suitable
+
+12 binary predicates including short circuits give complexity 13.
+Eight validation failures and five normal outcomes form the basis.
+The measurement script verifies independence by binary edge-vector rank.
+Run from the root with python -m 239061722_cidon.test.measure_us_m4_07
+
+Technique          Subtests  Calls  Statements  Branches
+Specification          6       6       17/20     16/24
+Random (seed 407)    250     250       16/20     15/24
+Boundary              23      26       20/20     24/24
+Control flow          13      13       20/20     24/24
+Symbolic               8       8       13/20     12/24
+Concolic               3       4       16/20     15/24
+Combined             303     307       20/20     24/24
+
+Symbolic cases solve 8I >= R in pence for Near Prime with DTI 10%.
+Test the first qualifying income and one penny below, up to the cap.
+Concolic seed R=L=600, A=true. Flip predicates 9, 10 and 12 separately
+by setting L=0, A=false or L=599. Compare actual trace prefixes and edges.
+All coverage figures refer only to assess_loan_request_suitability.
