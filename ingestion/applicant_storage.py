@@ -160,7 +160,22 @@ def load_applicant_records(file_path: str = DEFAULT_DATA_FILE) -> list:
     Returns:
         A list of raw text rows (empty if there is nothing to load).
     """
-    raise NotImplementedError
+    if not isinstance(file_path, (str, Path)) or not str(file_path).strip():
+        return []
+
+    target = Path(file_path)
+
+    try:
+        if not target.exists() or target.is_dir():
+            return []
+        if not os.access(target, os.R_OK):
+            return []
+
+        with target.open("r", encoding="utf-8") as handle:
+            rows = [line.rstrip("\r\n") for line in handle if line.strip()]
+        return rows
+    except OSError:
+        return []
 
 
 def parse_applicant_records(raw_rows: list) -> tuple:
