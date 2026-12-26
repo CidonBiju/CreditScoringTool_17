@@ -308,8 +308,36 @@ def assess_loan_request_suitability(requested_amount: float,
     Returns:
         {"suitable": bool, "suggested_amount": float or None,
          "reason": str}
+
+        A suggested amount is a ceiling for reassessment, never an offer.
+        An unaffordable payment alone cannot establish a safe principal.
+
+    Raises:
+        ValueError: For invalid amounts or a missing/non-boolean assessment.
     """
-    raise NotImplementedError
+    if type(requested_amount) not in (int, float) or not 0 < requested_amount < float("inf"):
+        raise ValueError("Requested amount must be a positive finite number.")
+    if type(max_loan_amount) not in (int, float) or not 0 <= max_loan_amount < float("inf"):
+        raise ValueError("Loan limit must be finite and non-negative.")
+    if not isinstance(affordability, dict) or type(affordability.get("affordable")) is not bool:
+        raise ValueError("A boolean affordability assessment is required.")
+
+    suggested = None
+    suitable = False
+    if max_loan_amount == 0:
+        reason = "No borrowing limit is available."
+    elif not affordability["affordable"]:
+        reason = "Repayment is unaffordable. Reassess a smaller request."
+        if requested_amount > max_loan_amount:
+            reason += " Request also exceeds the borrowing limit."
+    elif requested_amount > max_loan_amount:
+        suggested = max_loan_amount
+        reason = "Request exceeds the borrowing limit. Recheck repayment at the suggested amount."
+    else:
+        suitable = True
+        reason = "Request is within the borrowing limit and repayment is affordable."
+
+    return {"suitable": suitable, "suggested_amount": suggested, "reason": reason}
 
 
 def make_lending_decision(risk_category: str, affordability: dict,
