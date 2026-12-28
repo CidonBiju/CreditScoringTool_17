@@ -1,0 +1,1 @@
+{"applicant_id":"APP-01312","name":"Ashvin Mathew","age":23,"monthly_income":40000.0,"income_type":"salaried","housing_payment":0.0,"loan_payments":0.0,"card_balance":1234.0,"card_min_payment":0.0,"accounts":[],"payment_records":[],"public_records":[],"searches":[],"score_history":[]}

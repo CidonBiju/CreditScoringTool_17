@@ -1,1 +1,48 @@
-Total mutants tested: 11 | Killed: 11 | Survived: 0
+Generated: 2026-12-28T04:12:19.140922+00:00
+Targets: ingestion/applicant_input.py, ingestion/applicant_storage.py, ingestion/menu.py
+Suite: am1485/test
+Mutants total: 74
+Mutants killed: 35
+Mutants survived: 39
+Mutation score: 47.3%
+
+Survived mutants:
+ingestion/applicant_input.py:159 (bool_const False->True)
+ingestion/applicant_input.py:256 (bool Or->And)
+ingestion/applicant_input.py:47 (bool Or->And)
+ingestion/applicant_input.py:72 (cmp Lt->LtE)
+ingestion/applicant_input.py:101 (cmp Lt->LtE)
+ingestion/applicant_input.py:49 (cmp Lt->LtE)
+ingestion/applicant_input.py:103 (cmp Gt->GtE)
+ingestion/applicant_input.py:116 (bool Or->And)
+ingestion/applicant_input.py:126 (cmp Gt->GtE)
+ingestion/applicant_input.py:146 (cmp Lt->LtE)
+ingestion/applicant_input.py:148 (cmp Lt->LtE)
+ingestion/applicant_input.py:170 (bool Or->And)
+ingestion/applicant_input.py:175 (cmp Lt->LtE)
+ingestion/applicant_input.py:187 (cmp Lt->LtE)
+ingestion/applicant_input.py:189 (cmp Lt->LtE)
+ingestion/applicant_input.py:310 (cmp Lt->LtE)
+ingestion/applicant_input.py:116 (cmp Lt->LtE)
+ingestion/applicant_input.py:116 (cmp Gt->GtE)
+ingestion/applicant_input.py:142 (cmp Lt->LtE)
+ingestion/applicant_input.py:146 (cmp Eq->NotEq)
+ingestion/applicant_input.py:170 (cmp Eq->NotEq)
+ingestion/applicant_input.py:183 (cmp Lt->LtE)
+ingestion/applicant_input.py:230 (bool_const True->False)
+ingestion/applicant_input.py:312 (cmp Gt->GtE)
+ingestion/applicant_input.py:345 (bool Or->And)
+ingestion/applicant_storage.py:159 (bool Or->And)
+ingestion/applicant_storage.py:197 (bool Or->And)
+ingestion/applicant_storage.py:111 (bool Or->And)
+ingestion/applicant_storage.py:203 (bool Or->And)
+ingestion/applicant_storage.py:127 (bool Or->And)
+ingestion/applicant_storage.py:128 (bool Or->And)
+ingestion/applicant_storage.py:129 (bool Or->And)
+ingestion/applicant_storage.py:130 (bool Or->And)
+ingestion/applicant_storage.py:133 (bool_const False->True)
+ingestion/applicant_storage.py:168 (bool_const False->True)
+ingestion/applicant_storage.py:170 (bool Or->And)
+ingestion/applicant_storage.py:67 (bool And->Or)
+ingestion/applicant_storage.py:72 (bool And->Or)
+ingestion/menu.py:58 (bool And->Or)
