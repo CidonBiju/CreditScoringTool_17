@@ -250,24 +250,44 @@ def detect_delinquency_patterns(payment_records: list) -> dict:
 # ---------------------------------------------------------------------------
 
 def assess_negative_records(public_records: list, today: date) -> dict:
-    """US-M2-07: Count and rank CCJs, defaults, IVAs and bankruptcies.
-
-    Records 72 or more months old are ignored (UK 6-year rule).
-
-    Args:
-        public_records: List of dicts with keys "type", "date",
-            "satisfied" and "discharged".
-        today: The date to measure record ages from.
-
-    Returns:
-        {"active_count": int, "max_severity": int,
-         "most_severe_label": str or None,
-         "months_since_most_recent": int or None}
-
-    Raises:
-        ValueError: If a record is dated after today or has an unknown type.
-    """
-    raise NotImplementedError
+    """US-M2-07: Count and rank negative records still visible after 6 years."""
+    result = {"active_count": 0, "max_severity": 0,
+              "most_severe_label": None, "months_since_most_recent": None}
+    if not public_records:
+        return result
+    today = _to_date(today)
+    for record in public_records:
+        recorded = _to_date(record["date"])
+        if recorded > today:
+            raise ValueError("record dated in the future")
+        record_type = record.get("type")
+        if record_type == "CCJ":
+            if record.get("satisfied"):
+                severity, label = 1, "CCJ (satisfied)"
+            else:
+                severity, label = 2, "CCJ (unsatisfied)"
+        elif record_type == "DEFAULT":
+            severity, label = 2, "Default"
+        elif record_type == "IVA":
+            severity, label = 3, "IVA"
+        elif record_type == "BANKRUPTCY":
+            if record.get("discharged"):
+                severity, label = 3, "Bankruptcy (discharged)"
+            else:
+                severity, label = 4, "Bankruptcy (undischarged)"
+        else:
+            raise ValueError(f"unknown record type: {record_type}")
+        age = _months_between(recorded, today)
+        if age >= 72:
+            continue
+        result["active_count"] += 1
+        if severity > result["max_severity"]:
+            result["max_severity"] = severity
+            result["most_severe_label"] = label
+        if (result["months_since_most_recent"] is None
+                or age < result["months_since_most_recent"]):
+            result["months_since_most_recent"] = age
+    return result
 
 
 def calculate_recent_credit_activity(searches: list, accounts: list,
