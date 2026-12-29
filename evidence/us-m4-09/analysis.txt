@@ -1,0 +1,45 @@
+US-M4-09 Loan Decision Explanation and Offer | Sprint 3 | #10
+https://github.com/CidonBiju/CreditScoringTool_17/issues/10
+
+The summary explains the decision from US-M4-08 without changing it.
+Require at least one reason, retain order and normalise whitespace.
+Only approval displays recommended terms. Reject and refer ignore
+provisional terms. Amounts start at GBP 0.01. Rates use percentage
+points as in US-M4-05. A zero rate and a one-month term are valid.
+
+Control flow graph (true / false successors, E = ValueError)
+Entry -> 1. All errors and returned summaries lead to a common exit.
+ 1 Decision unknown?               E / 2
+ 2 Reasons not a list?             E / 3
+ 3 List empty?                     E / 4
+ 4 Every reason non-blank text?    5 / E
+ 5 REJECT?                         No offer / 6
+ 6 REFER?                          Manual review / 7
+ 7 Terms not a dictionary?         E / 8
+ 8 Amount non-numeric?             E / 9
+ 9 Amount >= 0.01?                10 / E
+10 Amount < infinity?             11 / E
+11 Rate non-numeric?               E / 12
+12 Rate >= 0?                     13 / E
+13 Rate < infinity?               14 / E
+14 Term not an integer?            E / 15
+15 Term <= 0?                      E / Recommended terms
+
+CPython 3.12.0. The outer function has 15 conditional jumps, giving
+complexity 16. Generator internals are separate code objects and are
+excluded from these counts. The basis suite has 13 invalid paths and
+three successful paths. Edge-vector rank is 16. The concolic seed
+uses APPROVE, GBP 100, 0%, one month and one reason. Each replay
+negates one of 5, 6, 9, 12 or 15 while preserving the earlier path.
+
+Technique             Calls   Statements   Branches
+Specification             4      17/24       17/30
+Random (seed 409)       250      17/24       17/30
+Boundary                 29      20/24       26/30
+Control flow             16      24/24       30/30
+Symbolic                 16      20/24       20/30
+Concolic                  6      20/24       20/30
+Combined                321      24/24       30/30
+
+Run python -B -m 239061722_cidon.test.measure_us_m4_09 from the root.
+See symbolic.md for the execution tree and verification.txt for traces.
