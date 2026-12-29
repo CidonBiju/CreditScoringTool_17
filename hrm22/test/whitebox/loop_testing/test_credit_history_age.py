@@ -11,8 +11,6 @@ def acc(opened, closed=None):
 
 
 class TestCreditHistoryAgeLoop(unittest.TestCase):
-    """Simple loop tests for the accounts loop in
-    calculate_credit_history_age (US-M2-04)."""
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

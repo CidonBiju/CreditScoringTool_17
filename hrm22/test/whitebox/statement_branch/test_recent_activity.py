@@ -20,8 +20,7 @@ def counts(searches, accounts=()):
 
 
 class TestRecentActivityStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    calculate_recent_credit_activity (US-M2-08)."""
+
 
     # Branches: soft, old, grouped, 12-month only, 6-month, and every
     # account branch in one run

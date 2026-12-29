@@ -36,7 +36,7 @@ ERROR_ITERATIONS = [
 
 
 class TestPaymentHistoryConcolic(unittest.TestCase):
-    """Concolic tests for evaluate_payment_history (US-M2-03)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

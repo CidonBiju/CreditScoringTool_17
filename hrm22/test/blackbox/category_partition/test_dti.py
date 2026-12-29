@@ -4,10 +4,7 @@ from metrics.financial_metrics import calculate_dti
 
 
 class TestCalculateDtiCategoryPartition(unittest.TestCase):
-    """Category partition tests for calculate_dti (US-M2-01).
 
-    Test frames come from dti.tsl in this folder.
-    """
 
     # Equivalence partition: income zero or negative -> error
     def test_income_zero_raises(self):

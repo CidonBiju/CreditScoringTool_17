@@ -9,8 +9,7 @@ def card(balance, limit):
 
 
 class TestOverallUtilisationLoop(unittest.TestCase):
-    """Simple loop tests for the accounts loop in
-    calculate_overall_utilisation (US-M2-02)."""
+
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

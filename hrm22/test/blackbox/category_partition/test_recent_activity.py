@@ -20,11 +20,7 @@ def counts(searches, accounts=()):
 
 
 class TestRecentActivityCategoryPartition(unittest.TestCase):
-    """Category partition tests for calculate_recent_credit_activity
-    (US-M2-08).
 
-    Test frames come from recent_activity.tsl in this folder.
-    """
 
     # Equivalence partition: no searches and no accounts
     def test_empty(self):

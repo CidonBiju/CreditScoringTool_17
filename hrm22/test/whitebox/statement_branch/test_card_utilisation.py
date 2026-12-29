@@ -12,8 +12,7 @@ EMPTY = {"highest_pct": None, "highest_card_id": None, "cards_over_30": 0,
 
 
 class TestCardUtilisationStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    analyse_card_utilisation (US-M2-05)."""
+
 
     # Branch: empty list returns early
     def test_empty(self):

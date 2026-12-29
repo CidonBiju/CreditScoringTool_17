@@ -20,7 +20,7 @@ def counts(searches, accounts=()):
 
 
 class TestRecentActivityConditions(unittest.TestCase):
-    """Condition tests for calculate_recent_credit_activity (US-M2-08)."""
+
 
     # Condition searched > today: True
     def test_future_true(self):

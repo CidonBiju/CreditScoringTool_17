@@ -11,8 +11,7 @@ def acc(opened, closed=None):
 
 
 class TestCreditHistoryAgeStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    calculate_credit_history_age (US-M2-04)."""
+
 
     # Branch: empty list returns early
     def test_empty(self):

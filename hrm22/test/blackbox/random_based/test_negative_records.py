@@ -11,11 +11,7 @@ TYPES = ["CCJ", "DEFAULT", "IVA", "BANKRUPTCY"]
 
 
 class TestNegativeRecordsRandom(unittest.TestCase):
-    """Random tests for assess_negative_records (US-M2-07).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

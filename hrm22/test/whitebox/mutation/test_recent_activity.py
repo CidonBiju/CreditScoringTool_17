@@ -20,8 +20,6 @@ def counts(searches, accounts=()):
 
 
 class TestRecentActivityMutation(unittest.TestCase):
-    """Tests written to kill mutants of calculate_recent_credit_activity
-    (US-M2-08)."""
 
     # Kills ROR mutant: searched > today -> searched >= today
     def test_today_allowed(self):

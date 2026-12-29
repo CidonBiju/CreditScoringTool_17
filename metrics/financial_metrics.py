@@ -322,22 +322,77 @@ def calculate_recent_credit_activity(searches: list, accounts: list,
             result["new_accounts_6m"] += 1
     return result
 
+CARD_TYPES = ("credit_card", "store_card")
+DATA_ERRORS = (ValueError, KeyError, TypeError)
+
 
 def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
-    """US-M2-09: Build one profile containing every Module 2 metric.
+    """US-M2-09: Build one profile with every Module 2 metric."""
+    if applicant is None:
+        raise ValueError("applicant is required")
+    issues = []
+    profile = {"dti": None, "overall_utilisation": None,
+               "card_utilisation": None, "credit_history_age": None,
+               "recent_activity": None, "payment_history": None,
+               "delinquency": None, "negative_records": None}
 
-    Missing or invalid sections never crash the profile; they are
-    recorded in "data_issues" instead.
+    if applicant.monthly_income is None:
+       issues.append("income missing")
+    else:
+        try:
+            profile["dti"] = calculate_dti(
+                applicant.monthly_income, applicant.income_type,
+                applicant.housing_payment, applicant.loan_payments,
+                applicant.card_balance, applicant.card_min_payment)
+        except DATA_ERRORS as error:
+            issues.append(f"income: {error}")
 
-    Args:
-        applicant: The applicant to measure.
-        today: The date to measure from.
+    accounts = applicant.accounts
+    if not accounts:
+        issues.append("accounts missing")
+    else:
+        try:
+            cards = [a for a in accounts if a.get("type") in CARD_TYPES]
+            account_metrics = {
+                "overall_utilisation": calculate_overall_utilisation(accounts),
+                "card_utilisation": analyse_card_utilisation(cards),
+                "credit_history_age": calculate_credit_history_age(accounts,
+                                                                   today)}
+            profile.update(account_metrics)
+        except DATA_ERRORS as error:
+            issues.append(f"accounts: {error}")
+        try:
+            profile["recent_activity"] = calculate_recent_credit_activity(
+                applicant.searches or [], accounts, today)
+        except DATA_ERRORS as error:
+            issues.append(f"searches: {error}")
 
-    Returns:
-        All metric results plus {"completeness": str,
-        "data_issues": list, "thin_file": bool}.
+    records = applicant.payment_records
+    if not records:
+        issues.append("payment records missing")
+    else:
+        try:
+            payment_metrics = {
+                "payment_history": evaluate_payment_history(records),
+                "delinquency": detect_delinquency_patterns(records)}
+            profile.update(payment_metrics)
+        except DATA_ERRORS as error:
+            issues.append(f"payment records: {error}")
 
-    Raises:
-        ValueError: If applicant is None.
-    """
-    raise NotImplementedError
+    try:
+        profile["negative_records"] = assess_negative_records(
+            applicant.public_records, today)
+    except DATA_ERRORS as error:
+        issues.append(f"public records: {error}")
+
+    history = profile["credit_history_age"]
+    profile["thin_file"] = history is None or history["thin_file"]
+    if not issues:
+        profile["completeness"] = "COMPLETE"
+    elif len(issues) <= 2:
+        profile["completeness"] = "PARTIAL"
+    else:
+        profile["completeness"] = "INSUFFICIENT"
+    profile["data_issues"] = issues
+
+    return profile

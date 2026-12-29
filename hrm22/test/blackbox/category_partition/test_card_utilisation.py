@@ -12,10 +12,6 @@ EMPTY = {"highest_pct": None, "highest_card_id": None, "cards_over_30": 0,
 
 
 class TestCardUtilisationCategoryPartition(unittest.TestCase):
-    """Category partition tests for analyse_card_utilisation (US-M2-05).
-
-    Test frames come from card_utilisation.tsl in this folder.
-    """
 
     # Equivalence partition: empty list (acceptance criterion 3)
     def test_empty_list(self):

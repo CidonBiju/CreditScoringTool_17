@@ -51,7 +51,7 @@ ERROR_ITERATIONS = [
 
 
 class TestRecentActivityConcolic(unittest.TestCase):
-    """Concolic tests for calculate_recent_credit_activity (US-M2-08)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

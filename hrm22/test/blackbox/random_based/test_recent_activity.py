@@ -10,11 +10,7 @@ TODAY = date(2026, 11, 1)
 
 
 class TestRecentActivityRandom(unittest.TestCase):
-    """Random tests for calculate_recent_credit_activity (US-M2-08).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

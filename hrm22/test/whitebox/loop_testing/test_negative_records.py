@@ -13,8 +13,7 @@ def rec(kind, when, satisfied=False, discharged=False):
 
 
 class TestNegativeRecordsLoop(unittest.TestCase):
-    """Simple loop tests for the records loop in
-    assess_negative_records (US-M2-07)."""
+
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

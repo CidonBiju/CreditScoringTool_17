@@ -55,8 +55,6 @@ VALUE_PATHS = [
 
 
 class TestRecentActivitySymbolic(unittest.TestCase):
-    """Symbolic execution tests for calculate_recent_credit_activity
-    (US-M2-08)."""
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

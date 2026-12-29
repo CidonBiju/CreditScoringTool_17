@@ -11,7 +11,7 @@ def acc(opened, closed=None):
 
 
 class TestCreditHistoryAgeConditions(unittest.TestCase):
-    """Condition tests for calculate_credit_history_age (US-M2-04)."""
+
 
     # Condition not accounts: True
     def test_no_accounts_true(self):

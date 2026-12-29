@@ -20,8 +20,7 @@ def counts(searches, accounts=()):
 
 
 class TestRecentActivityLoop(unittest.TestCase):
-    """Simple loop tests for the searches loop and the accounts loop in
-    calculate_recent_credit_activity (US-M2-08)."""
+
 
     # Loop testing: skip both loops (0 iterations)
     def test_zero_iterations(self):

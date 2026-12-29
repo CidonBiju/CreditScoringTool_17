@@ -13,10 +13,7 @@ def rec(kind, when, satisfied=False, discharged=False):
 
 
 class TestNegativeRecordsCategoryPartition(unittest.TestCase):
-    """Category partition tests for assess_negative_records (US-M2-07).
 
-    Test frames come from negative_records.tsl in this folder.
-    """
 
     # Equivalence partition: empty list
     def test_empty_list(self):

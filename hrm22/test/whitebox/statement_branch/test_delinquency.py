@@ -7,8 +7,7 @@ NONE = {"longest_late_streak": 0, "months_since_last_late": None,
 
 
 class TestDelinquencyStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    detect_delinquency_patterns (US-M2-06)."""
+
 
     # Branch: empty list returns early
     def test_empty(self):

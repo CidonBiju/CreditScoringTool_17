@@ -55,7 +55,7 @@ ERROR_ITERATIONS = [
 
 
 class TestNegativeRecordsConcolic(unittest.TestCase):
-    """Concolic tests for assess_negative_records (US-M2-07)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

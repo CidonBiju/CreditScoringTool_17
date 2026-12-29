@@ -8,11 +8,7 @@ RUNS = 1000
 
 
 class TestCardUtilisationRandom(unittest.TestCase):
-    """Random tests for analyse_card_utilisation (US-M2-05).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

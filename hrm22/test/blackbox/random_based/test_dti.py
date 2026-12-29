@@ -10,11 +10,7 @@ INCOME_TYPES = ["salaried", "contract", "self_employed"]
 
 
 class TestCalculateDtiRandom(unittest.TestCase):
-    """Random tests for calculate_dti (US-M2-01).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

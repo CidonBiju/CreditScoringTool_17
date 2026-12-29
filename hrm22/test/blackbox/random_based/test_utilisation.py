@@ -10,11 +10,6 @@ OTHER = ["loan", "mortgage"]
 
 
 class TestOverallUtilisationRandom(unittest.TestCase):
-    """Random tests for calculate_overall_utilisation (US-M2-02).
-
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

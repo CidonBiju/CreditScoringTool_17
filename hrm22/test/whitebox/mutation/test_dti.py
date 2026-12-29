@@ -4,11 +4,7 @@ from metrics.financial_metrics import calculate_dti
 
 
 class TestCalculateDtiMutation(unittest.TestCase):
-    """Mutation tests for calculate_dti (US-M2-01).
 
-    Each test is designed to kill one mutant: a small change to the code
-    (ROR, AOR, COR or a removed call) that a real programmer could make.
-    """
 
     # Kills ROR mutant: monthly_income <= 0 -> monthly_income < 0
     def test_kills_income_boundary_mutant(self):

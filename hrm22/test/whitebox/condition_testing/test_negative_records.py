@@ -13,7 +13,6 @@ def rec(kind, when, satisfied=False, discharged=False):
 
 
 class TestNegativeRecordsConditions(unittest.TestCase):
-    """Condition tests for assess_negative_records (US-M2-07)."""
 
     # Condition not public_records: True
     def test_empty_true(self):

@@ -4,7 +4,6 @@ from metrics.financial_metrics import detect_delinquency_patterns
 
 
 class TestDelinquencyConditions(unittest.TestCase):
-    """Condition tests for detect_delinquency_patterns (US-M2-06)."""
 
     # Condition not payment_records: True
     def test_empty_true(self):

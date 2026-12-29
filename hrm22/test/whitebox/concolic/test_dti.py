@@ -34,11 +34,7 @@ ERROR_ITERATIONS = [
 
 
 class TestCalculateDtiConcolic(unittest.TestCase):
-    """Concolic tests for calculate_dti (US-M2-01).
 
-    Iterations follow the order a concolic tester explores the code:
-    the last condition of the current path is negated first.
-    """
 
     # Concolic testing: iterations that return a DTI value
     def test_value_iterations(self):

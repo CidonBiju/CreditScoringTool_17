@@ -1,0 +1,40 @@
+# TSL specification for build_metrics_profile (US-M2-09)
+
+# Input applicant
+Applicant:
+    None.    [error]
+    Present.
+
+Income section:
+    Valid income.
+    Income missing (None).    [property issue]
+    Invalid income (0 or negative).    [property issue]
+
+Accounts section:
+    Valid accounts.
+    No accounts.    [property issue]
+    Invalid account data.    [property issue]
+
+Searches:
+    Empty.
+    Valid.
+    Invalid search.    [property issue]
+
+Payment records:
+    Valid records.
+    No records.    [property issue]
+    Unknown status code.    [property issue]
+
+Public records:
+    Empty.
+    Valid.
+    Invalid record.    [property issue]
+
+Number of data issues:
+    0.    [if !issue]
+    1 or 2.    [if issue]
+    3 or more.    [if issue]
+
+Credit history:
+    Established (3+ accounts, oldest 6+ months).
+    Thin (fewer than 3 accounts or oldest under 6 months).
