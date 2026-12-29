@@ -9,10 +9,10 @@ text file in `data/`.
 
 | Module | Code | Owner | User stories |
 | --- | --- | --- | --- |
-| 1. Data Ingestion & Storage | `ingestion/` | Ashvin | US-M1-01 to US-M1-09 |
-| 2. Financial Metrics Engine | `metrics/financial_metrics.py` | Himesh | US-M2-01 to US-M2-09 |
-| 3. Scoring Algorithm | `scoring/credit_scoring.py` | Gokul | US-M3-01 to US-M3-09 |
-| 4. Risk Assessment & Decisioning | `decision/risk_decision.py` | Cidon | US-M4-01 to US-M4-09 |
+| 1. Data Ingestion & Storage | `ingestion/` | Ashvin (am1485) | US-M1-01 to US-M1-09 |
+| 2. Financial Metrics Engine | `metrics/financial_metrics.py` | Himesh (hrm22) | US-M2-01 to US-M2-09 |
+| 3. Scoring Algorithm | `scoring/credit_scoring.py` | Gokul (gu12) | US-M3-01 to US-M3-09 |
+| 4. Risk Assessment & Decisioning | `decision/risk_decision.py` | Cidon (cb712) | US-M4-01 to US-M4-09 |
 
 Each user story is one function. Every function's docstring starts with
 its user story ID, so code can be traced back to its GitHub issue.
