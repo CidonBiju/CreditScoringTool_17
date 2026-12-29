@@ -81,12 +81,7 @@ VALUE_PATHS = [
 
 
 class TestCalculateDtiSymbolicExecution(unittest.TestCase):
-    """Symbolic execution tests for calculate_dti (US-M2-01).
 
-    The function has 26 feasible paths. Each test input was solved from
-    one path condition of the symbolic execution tree, so every feasible
-    path is executed exactly once.
-    """
 
     # Symbolic execution: paths that end in ValueError
     def test_error_paths(self):

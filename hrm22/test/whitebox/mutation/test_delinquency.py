@@ -7,8 +7,7 @@ NONE = {"longest_late_streak": 0, "months_since_last_late": None,
 
 
 class TestDelinquencyMutation(unittest.TestCase):
-    """Tests written to kill mutants of detect_delinquency_patterns
-    (US-M2-06)."""
+
 
     # Kills COR mutant: not payment_records -> payment_records
     def test_empty(self):

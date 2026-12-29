@@ -40,7 +40,7 @@ ERROR_ITERATIONS = [
 
 
 class TestCreditHistoryAgeConcolic(unittest.TestCase):
-    """Concolic tests for calculate_credit_history_age (US-M2-04)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

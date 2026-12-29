@@ -38,8 +38,7 @@ VALUE_PATHS = [
 
 
 class TestDelinquencySymbolic(unittest.TestCase):
-    """Symbolic execution tests for detect_delinquency_patterns
-    (US-M2-06)."""
+
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

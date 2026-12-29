@@ -7,10 +7,6 @@ NONE = {"longest_late_streak": 0, "months_since_last_late": None,
 
 
 class TestDelinquencyCategoryPartition(unittest.TestCase):
-    """Category partition tests for detect_delinquency_patterns (US-M2-06).
-
-    Test frames come from delinquency.tsl in this folder.
-    """
 
     # Equivalence partition: empty list
     def test_empty_list(self):

@@ -11,8 +11,7 @@ def acc(opened, closed=None):
 
 
 class TestCreditHistoryAgeMutation(unittest.TestCase):
-    """Tests written to kill mutants of calculate_credit_history_age
-    (US-M2-04)."""
+
 
     # Kills COR mutant: not accounts -> accounts
     def test_empty_list(self):

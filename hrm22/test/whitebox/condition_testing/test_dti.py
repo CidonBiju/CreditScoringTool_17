@@ -4,11 +4,6 @@ from metrics.financial_metrics import calculate_dti
 
 
 class TestCalculateDtiConditions(unittest.TestCase):
-    """Condition tests for calculate_dti (US-M2-01).
-
-    Each condition is evaluated as both True and False at least once,
-    including both parts of the compound card minimum condition.
-    """
 
     # Condition testing: every validation condition False (valid input)
     def test_all_validation_conditions_false(self):

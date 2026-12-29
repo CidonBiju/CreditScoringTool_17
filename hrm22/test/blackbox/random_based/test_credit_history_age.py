@@ -10,11 +10,7 @@ TODAY = date(2026, 11, 1)
 
 
 class TestCreditHistoryAgeRandom(unittest.TestCase):
-    """Random tests for calculate_credit_history_age (US-M2-04).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

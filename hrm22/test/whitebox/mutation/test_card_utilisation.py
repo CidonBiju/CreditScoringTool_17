@@ -12,8 +12,7 @@ EMPTY = {"highest_pct": None, "highest_card_id": None, "cards_over_30": 0,
 
 
 class TestCardUtilisationMutation(unittest.TestCase):
-    """Tests written to kill mutants of analyse_card_utilisation
-    (US-M2-05)."""
+
 
     # Kills COR mutant: not cards -> cards
     def test_empty(self):

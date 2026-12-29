@@ -61,7 +61,7 @@ VALUE_PATHS = [
 
 
 class TestNegativeRecordsSymbolic(unittest.TestCase):
-    """Symbolic execution tests for assess_negative_records (US-M2-07)."""
+
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

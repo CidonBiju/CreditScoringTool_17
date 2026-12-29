@@ -4,8 +4,7 @@ from metrics.financial_metrics import detect_delinquency_patterns
 
 
 class TestDelinquencyLoop(unittest.TestCase):
-    """Simple loop tests for the records loop in detect_delinquency_patterns
-    (US-M2-06)."""
+
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

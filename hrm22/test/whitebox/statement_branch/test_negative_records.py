@@ -13,8 +13,6 @@ def rec(kind, when, satisfied=False, discharged=False):
 
 
 class TestNegativeRecordsStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    assess_negative_records (US-M2-07)."""
 
     # Branch: empty list returns early
     def test_empty(self):

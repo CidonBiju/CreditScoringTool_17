@@ -11,10 +11,7 @@ def acc(opened, closed=None):
 
 
 class TestCreditHistoryAgeCategoryPartition(unittest.TestCase):
-    """Category partition tests for calculate_credit_history_age (US-M2-04).
 
-    Test frames come from credit_history_age.tsl in this folder.
-    """
 
     # Equivalence partition: empty list (acceptance criterion 4)
     def test_empty_list(self):

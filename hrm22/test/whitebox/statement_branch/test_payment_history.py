@@ -4,8 +4,7 @@ from metrics.financial_metrics import evaluate_payment_history
 
 
 class TestPaymentHistoryStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    evaluate_payment_history (US-M2-03)."""
+
 
     # Branch: empty list returns early
     def test_empty(self):

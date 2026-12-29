@@ -12,17 +12,7 @@ from typing import Optional
 from ingestion.credit_applicant import CreditApplicant
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
-    """US-M1-01: Capture a new applicant's name, ID and age via text prompts.
 
-    Handles format checking, duplicate ID prevention and retry/fallback
-    when the user enters invalid values.
-
-    Args:
-        existing_ids: IDs already used, to prevent duplicates.
-
-    Returns:
-        A new CreditApplicant with name, ID and age filled in.
-    """
     # Normalise existing IDs upfront so "app-1001" and "APP-1001" are treated as the same ID
     taken_ids = {
         item.strip().upper()
@@ -78,19 +68,7 @@ def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     )
 
 def validate_personal_info(name: str, applicant_id: str, age: int) -> list:
-    """US-M1-02: Validate personal information with multiple rules.
 
-    Checks age boundaries, string length limits, illegal characters and
-    the applicant ID pattern.
-
-    Args:
-        name: Applicant's full name.
-        applicant_id: Applicant ID to check.
-        age: Age in whole years.
-
-    Returns:
-        A list of error messages; an empty list means the data is valid.
-    """
     errors: list[str] = []
 
     # 1. Validating the type, length and the characters of the name.
@@ -160,7 +138,7 @@ def _prompt_iso_date(
     min_date: Optional[str] = None,
     max_attempts: int = 5,
 ) -> Optional[str]:
-    """Read a strict YYYY-MM-DD date string from input(), or None if allowed."""
+
     earliest = date.fromisoformat(min_date) if min_date else None
 
     for attempt in range(1, max_attempts + 1):
@@ -196,14 +174,7 @@ def _prompt_iso_date(
 
 
 def input_financial_data() -> dict:
-    """US-M1-03: Collect debts, incomes and credit limits in a text loop.
 
-    Converts typed text to numbers in real time and re-prompts on
-    conversion errors until the user finishes.
-
-    Returns:
-        A dict of the entered financial data.
-    """
     monthly_income = _prompt_amount("Enter monthly income (£): ")
     monthly_expenses = _prompt_amount("Enter monthly expenses (£): ")
     total_debt = _prompt_amount("Enter total existing debt (£): ")
@@ -252,7 +223,7 @@ def input_financial_data() -> dict:
 
 
 def _parse_iso_date_strict(value: object) -> date | None:
-    """Return a date object if value is a strict YYYY-MM-DD string, else None."""
+
     if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
         return None
     try:
@@ -262,17 +233,7 @@ def _parse_iso_date_strict(value: object) -> date | None:
 
 
 def validate_financial_data(financial_data: dict) -> list:
-    """US-M1-04: Validate all financial inputs.
 
-    Rejects negative values, missing fields, unrealistic amounts and
-    values that cannot be parsed as numbers.
-
-    Args:
-        financial_data: The dict returned by input_financial_data().
-
-    Returns:
-        A list of error messages; an empty list means the data is valid.
-    """
     errors: list[str] = []
 
     if not isinstance(financial_data, dict):

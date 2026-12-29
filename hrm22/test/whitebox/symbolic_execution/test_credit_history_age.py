@@ -42,8 +42,7 @@ VALUE_PATHS = [
 
 
 class TestCreditHistoryAgeSymbolic(unittest.TestCase):
-    """Symbolic execution tests for calculate_credit_history_age
-    (US-M2-04)."""
+
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

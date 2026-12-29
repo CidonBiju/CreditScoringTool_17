@@ -4,7 +4,7 @@ from metrics.financial_metrics import evaluate_payment_history
 
 
 class TestPaymentHistoryConditions(unittest.TestCase):
-    """Condition tests for evaluate_payment_history (US-M2-03)."""
+
 
     # Condition not payment_records: True
     def test_empty_true(self):

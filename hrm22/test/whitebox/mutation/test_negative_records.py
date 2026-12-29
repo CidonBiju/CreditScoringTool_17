@@ -13,8 +13,6 @@ def rec(kind, when, satisfied=False, discharged=False):
 
 
 class TestNegativeRecordsMutation(unittest.TestCase):
-    """Tests written to kill mutants of assess_negative_records
-    (US-M2-07)."""
 
     # Kills COR mutant: not public_records -> public_records
     def test_empty(self):

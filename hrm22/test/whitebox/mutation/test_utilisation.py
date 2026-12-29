@@ -9,8 +9,7 @@ def acc(acc_type, balance, limit, status="open"):
 
 
 class TestOverallUtilisationMutation(unittest.TestCase):
-    """Tests written to kill mutants of calculate_overall_utilisation
-    (US-M2-02)."""
+
 
     # Kills COR mutant: not accounts -> accounts
     def test_empty_list(self):
