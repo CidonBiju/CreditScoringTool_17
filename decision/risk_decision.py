@@ -383,15 +383,40 @@ def make_lending_decision(risk_category: str, affordability: dict,
 
 def generate_decision_summary(decision: str, loan_terms: dict,
                               reasons: list) -> str:
-    """US-M4-09: Produce a clear text summary of the lending decision.
+    """US-M4-09: Explain the decision and show recommended terms on approval.
 
-    Args:
-        decision: Result of make_lending_decision().
-        loan_terms: Dict with keys "amount", "interest_rate" and
-            "term_months".
-        reasons: Reasons for the approval, rejection or referral.
-
-    Returns:
-        A readable multi-line summary of the decision.
+    Use the outcome from make_lending_decision and a non-empty list of
+    reasons. Rejections and referrals ignore any provisional terms.
+    Raise ValueError for invalid inputs or incomplete approval terms.
     """
-    raise NotImplementedError
+    if decision not in ("APPROVE", "REJECT", "REFER"):
+        raise ValueError("Unknown lending decision.")
+    if not isinstance(reasons, list) or not reasons:
+        raise ValueError("Supply at least one reason.")
+    if not all(isinstance(reason, str) and reason.strip() for reason in reasons):
+        raise ValueError("Every reason must be non-blank text.")
+
+    # Keep each explanation on a single bullet, including pasted multi-line text.
+    bullets = "\n".join("- " + " ".join(reason.split()) for reason in reasons)
+    summary = f"Decision: {decision}\nReasons:\n{bullets}"
+    if decision == "REJECT":
+        return summary + "\nNo loan offered."
+    if decision == "REFER":
+        return summary + "\nManual review required before any offer."
+
+    if not isinstance(loan_terms, dict):
+        raise ValueError("Approval requires loan terms.")
+    amount = loan_terms.get("amount")
+    rate = loan_terms.get("interest_rate")
+    months = loan_terms.get("term_months")
+    if type(amount) not in (int, float) or not 0.01 <= amount < float("inf"):
+        raise ValueError("Loan amount must be finite and at least one penny.")
+    if type(rate) not in (int, float) or not 0 <= rate < float("inf"):
+        raise ValueError("Annual interest rate must be finite and non-negative.")
+    if type(months) is not int or months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
+
+    return (f"{summary}\nRecommended loan terms\n"
+            f"Amount: GBP {amount:,.2f}\n"
+            f"Annual interest rate: {rate:.2f}%\n"
+            f"Term (months): {months}")
