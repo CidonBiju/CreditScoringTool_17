@@ -1,0 +1,148 @@
+test_age_regex_flip_to_valid_profile (am1485.test.whitebox.concolic.test_us_m1_01_concolic_testing.TestUSM101ConcolicTesting)
+Seed (PC_1: non-numeric age) -> flip to valid whole-number age (PC_3). ... ok
+test_duplicate_id_flip_to_unique_id (am1485.test.whitebox.concolic.test_us_m1_01_concolic_testing.TestUSM101ConcolicTesting)
+Seed (PC_2: duplicate ID rejected) -> flip ID to unique value (PC_3). ... ok
+test_retry_exhaustion_concolic_path (am1485.test.whitebox.concolic.test_us_m1_01_concolic_testing.TestUSM101ConcolicTesting)
+Seed (PC_2: invalid name/age across all 5 attempts) -> ValueError. ... ok
+test_age_lower_boundary_flip (am1485.test.whitebox.concolic.test_us_m1_02_concolic_testing.TestUSM102ConcolicTesting)
+Trace 1: seed age=16 (PC_2) -> flip age>=18 (PC_1) -> flip age>120 (PC_2). ... ok
+test_bool_vs_int_guard_flip (am1485.test.whitebox.concolic.test_us_m1_02_concolic_testing.TestUSM102ConcolicTesting)
+Seed age=True (bool guard) -> flip to int age=25 (valid). ... ok
+test_id_format_flip_to_valid_pattern (am1485.test.whitebox.concolic.test_us_m1_02_concolic_testing.TestUSM102ConcolicTesting)
+Seed bad ID format -> flip to [A-Z]{2,5}-\d{2,8}. ... ok
+test_name_length_and_charset_flip (am1485.test.whitebox.concolic.test_us_m1_02_concolic_testing.TestUSM102ConcolicTesting)
+Seed short/invalid name -> flip to valid accented name. ... ok
+test_input_financial_data_blank_account_flip_to_done (am1485.test.whitebox.concolic.test_us_m1_03_concolic_testing.TestUSM103ConcolicTesting)
+Seed blank account label (PC_1) -> flip to 'done' (PC_2). ... ok
+test_prompt_amount_negative_flip_to_rounded_float (am1485.test.whitebox.concolic.test_us_m1_03_concolic_testing.TestUSM103ConcolicTesting)
+Seed -10.0 / nan -> flip to valid 1234.567 -> 1234.57. ... ok
+test_prompt_iso_date_min_date_flip (am1485.test.whitebox.concolic.test_us_m1_03_concolic_testing.TestUSM103ConcolicTesting)
+Seed date < min_date -> flip to >= min_date; then test allow_none. ... ok
+test_closed_before_opened_flip_to_valid_order (am1485.test.whitebox.concolic.test_us_m1_04_concolic_testing.TestUSM104ConcolicTesting)
+Seed closed < opened -> flip closed date to >= opened. ... ok
+test_non_dict_flip_to_valid_payload (am1485.test.whitebox.concolic.test_us_m1_04_concolic_testing.TestUSM104ConcolicTesting)
+Seed non-dict (PC_1) -> flip to valid dict (PC_2). ... ok
+test_parse_iso_date_strict_flip (am1485.test.whitebox.concolic.test_us_m1_04_concolic_testing.TestUSM104ConcolicTesting)
+Seed impossible calendar date -> flip to valid ISO date. ... ok
+test_blank_id_flip_to_non_empty (am1485.test.whitebox.concolic.test_us_m1_05_concolic_testing.TestUSM105ConcolicTesting)
+Seed blank ID (ValueError) -> flip to non-empty ID. ... ok
+test_non_applicant_flip_to_valid_json_row (am1485.test.whitebox.concolic.test_us_m1_05_concolic_testing.TestUSM105ConcolicTesting)
+Seed non-CreditApplicant (TypeError) -> flip to valid instance. ... ok
+test_safe_helpers_bool_and_non_finite_flips (am1485.test.whitebox.concolic.test_us_m1_05_concolic_testing.TestUSM105ConcolicTesting)
+Seed bool/inf/non-str -> flip to fallbacks and valid values. ... ok
+test_directory_target_flip_to_file_path (am1485.test.whitebox.concolic.test_us_m1_06_concolic_testing.TestUSM106ConcolicTesting)
+Seed existing directory path (False) -> flip to file inside it (True). ... ok
+test_newline_record_flip_to_single_line_save (am1485.test.whitebox.concolic.test_us_m1_06_concolic_testing.TestUSM106ConcolicTesting)
+Seed record containing '\n' (False) -> flip to single JSON line (True). ... ok
+test_directory_target_returns_empty (am1485.test.whitebox.concolic.test_us_m1_07_concolic_testing.TestUSM107ConcolicTesting)
+Seed directory path -> returns [] without raising. ... ok
+test_missing_file_flip_to_populated_rows (am1485.test.whitebox.concolic.test_us_m1_07_concolic_testing.TestUSM107ConcolicTesting)
+Seed non-existent path ([]) -> flip to file with blank & valid lines. ... ok
+test_non_list_input_guard (am1485.test.whitebox.concolic.test_us_m1_08_concolic_testing.TestUSM108ConcolicTesting)
+Seed non-list raw_rows -> early error tuple. ... ok
+test_trace_2_incremental_row_repair (am1485.test.whitebox.concolic.test_us_m1_08_concolic_testing.TestUSM108ConcolicTesting)
+Trace 2: blank -> invalid JSON -> missing ID -> valid CreditApplicant. ... ok
+test_eof_interrupt_and_main_menu_alias (am1485.test.whitebox.concolic.test_us_m1_09_concolic_testing.TestUSM109ConcolicTesting)
+Seed EOFError exit -> verify run_main_menu delegates cleanly. ... ok
+test_trace_3_invalid_cutoff_flip_to_reset_and_exit (am1485.test.whitebox.concolic.test_us_m1_09_concolic_testing.TestUSM109ConcolicTesting)
+Trace 3: seed invalid cutoff -> flip via valid option '2' -> exit. ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.006s
+
+OK
+Age must be a whole number.
+Please try again (attempt 1 of 5).
+Age must be a whole number.
+Please try again (attempt 2 of 5).
+Age must be a whole number.
+Please try again (attempt 3 of 5).
+Age must be a whole number.
+Please try again (attempt 4 of 5).
+Age must be a whole number.
+Error: Applicant ID 'APP-1001' is already in use.
+Please try again (attempt 1 of 5).
+Error: Name must be at least 2 characters long.
+Error: Applicant ID must be between 4 and 15 characters.
+Error: Applicant must be at least 18 years old.
+Please try again (attempt 1 of 5).
+Error: Name must be at least 2 characters long.
+Error: Applicant ID must be between 4 and 15 characters.
+Error: Applicant must be at least 18 years old.
+Please try again (attempt 2 of 5).
+Error: Name must be at least 2 characters long.
+Error: Applicant ID must be between 4 and 15 characters.
+Error: Applicant must be at least 18 years old.
+Please try again (attempt 3 of 5).
+Error: Name must be at least 2 characters long.
+Error: Applicant ID must be between 4 and 15 characters.
+Error: Applicant must be at least 18 years old.
+Please try again (attempt 4 of 5).
+Error: Name must be at least 2 characters long.
+Error: Applicant ID must be between 4 and 15 characters.
+Error: Applicant must be at least 18 years old.
+Account name cannot be blank. Type 'done' to finish.
+Amount must be a finite non-negative number.
+Try again (attempt 1 of 3).
+Amount must be a finite non-negative number.
+Try again (attempt 2 of 3).
+Date cannot be earlier than 2020-01-01.
+Try again (attempt 1 of 2).
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+
+Exiting menu.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Invalid option '9'.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Invalid option '9'.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Invalid option '9'.
+Too many invalid choices; returning.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Invalid option '9'.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Invalid option '9'.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+No saved applicants found.
+
+=== Module 1: Applicant Ingestion Menu ===
+1. Add applicant
+2. List applicants
+3. Find applicant by ID
+0. Exit
+Goodbye.
