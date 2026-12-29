@@ -292,23 +292,35 @@ def assess_negative_records(public_records: list, today: date) -> dict:
 
 def calculate_recent_credit_activity(searches: list, accounts: list,
                                      today: date) -> dict:
-    """US-M2-08: Count recent hard searches and newly opened accounts.
-
-    Hard searches within 14 days of each other count once (rate shopping).
-
-    Args:
-        searches: List of dicts with keys "date" and "kind" (hard/soft).
-        accounts: List of account dicts with key "opened".
-        today: The date to measure from.
-
-    Returns:
-        {"hard_searches_6m": int, "hard_searches_12m": int,
-         "new_accounts_6m": int}
-
-    Raises:
-        ValueError: If a search has an unknown kind or a future date.
-    """
-    raise NotImplementedError
+    """US-M2-08: Count recent hard searches and newly opened accounts."""
+    today = _to_date(today)
+    result = {"hard_searches_6m": 0, "hard_searches_12m": 0,
+              "new_accounts_6m": 0}
+    previous = None
+    for search in sorted(searches, key=lambda s: _to_date(s["date"])):
+        searched = _to_date(search["date"])
+        if searched > today:
+            raise ValueError("search dated in the future")
+        kind = search.get("kind")
+        if kind == "soft":
+            continue
+        if kind != "hard":
+            raise ValueError(f"unknown search kind: {kind}")
+        months = _months_between(searched, today)
+        if months > 12:
+            continue
+        if previous is not None and (searched - previous).days <= 14:
+            continue
+        previous = searched
+        result["hard_searches_12m"] += 1
+        if months <= 6:
+            result["hard_searches_6m"] += 1
+    for account in accounts:
+        if account.get("opened") is None:
+            continue
+        if 0 <= _months_between(_to_date(account["opened"]), today) <= 6:
+            result["new_accounts_6m"] += 1
+    return result
 
 
 def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
