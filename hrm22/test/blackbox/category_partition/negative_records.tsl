@@ -1,0 +1,36 @@
+# TSL specification for assess_negative_records (US-M2-07)
+
+# Input public_records
+Record list:
+    Empty.    [single]
+    Not empty.
+
+Record type:
+    CCJ.    [property ccj]
+    DEFAULT.
+    IVA.
+    BANKRUPTCY.    [property bankrupt]
+    Unknown.    [error]
+
+Satisfied flag:
+    True.    [if ccj]
+    False.    [if ccj]
+
+Discharged flag:
+    True.    [if bankrupt]
+    False.    [if bankrupt]
+
+Record age:
+    Future date.    [error]
+    Under 72 months.
+    Exactly 71 months.    [single]
+    72 months or more.
+
+Number of active records:
+    0.
+    1.
+    2 or more.
+
+Severity ties:
+    No tie.
+    Two records share the highest severity.    [single]
