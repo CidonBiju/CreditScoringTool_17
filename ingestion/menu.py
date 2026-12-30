@@ -36,15 +36,34 @@ def _map_accounts_to_model(raw_accounts: list[dict]) -> list[dict]:
     for idx, acc in enumerate(raw_accounts, start=1):
         if not isinstance(acc, dict):
             continue
+        closed_val = acc.get("closed")
+        raw_status = acc.get("status")
+        status = (
+            raw_status.strip().lower()
+            if isinstance(raw_status, str) and raw_status.strip()
+            else ("closed" if closed_val else "open")
+        )
+        raw_type = acc.get("type")
+        acc_type = (
+            raw_type.strip().lower()
+            if isinstance(raw_type, str) and raw_type.strip()
+            else str(acc.get("name", "")).strip()
+        )
+        raw_id = acc.get("id")
+        acc_id = (
+            raw_id.strip()
+            if isinstance(raw_id, str) and raw_id.strip()
+            else f"ACC-{idx}"
+        )
         mapped.append(
             {
-                "id": acc.get("id", f"ACC-{idx}"),
-                "type": acc.get("type", acc.get("name", "")),
+                "id": acc_id,
+                "type": acc_type,
                 "balance": acc.get("balance", acc.get("current_balance", 0.0)),
                 "limit": acc.get("limit", acc.get("credit_limit", 0.0)),
-                "status": acc.get("status", "closed" if acc.get("closed") else "open"),
+                "status": status,
                 "opened": acc.get("opened"),
-                "closed": acc.get("closed"),
+                "closed": closed_val,
             }
         )
     return mapped
@@ -71,7 +90,18 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
         return None
 
     applicant.monthly_income = float(financial_data.get("monthly_income", 0.0))
-    applicant.card_balance = float(financial_data.get("current_balance", 0.0))
+    income_type_val = financial_data.get("income_type", "salaried")
+    applicant.income_type = (
+        income_type_val.strip().lower()
+        if isinstance(income_type_val, str) and income_type_val.strip()
+        else "salaried"
+    )
+    applicant.housing_payment = float(financial_data.get("housing_payment", 0.0))
+    applicant.loan_payments = float(financial_data.get("loan_payments", 0.0))
+    applicant.card_balance = float(
+        financial_data.get("card_balance", financial_data.get("current_balance", 0.0))
+    )
+    applicant.card_min_payment = float(financial_data.get("card_min_payment", 0.0))
     if isinstance(financial_data.get("accounts"), list):
         applicant.accounts = _map_accounts_to_model(financial_data["accounts"])
 
@@ -157,6 +187,7 @@ def run_ingestion_menu(
             if invalid_choices >= max_invalid_choices:
                 print("Too many invalid choices; returning.")
                 break
+
 
 def run_main_menu(
     file_path: Union[str, Path] = DEFAULT_DATA_FILE,
