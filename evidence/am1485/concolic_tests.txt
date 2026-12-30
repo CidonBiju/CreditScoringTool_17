@@ -1,3 +1,52 @@
+test_raises_value_error_at_sixth_attempt_after_five_failures (am1485.test.blackbox.boundary_value.test_us_m1_01_boundary_value.TestUSM101BoundaryValue) ... ok
+test_succeeds_on_exact_fifth_attempt_boundary (am1485.test.blackbox.boundary_value.test_us_m1_01_boundary_value.TestUSM101BoundaryValue) ... ok
+test_age_boundaries_17_18_120_121 (am1485.test.blackbox.boundary_value.test_us_m1_02_boundary_value.TestUSM102BoundaryValue) ... ok
+test_applicant_id_length_boundaries_3_4_15_16 (am1485.test.blackbox.boundary_value.test_us_m1_02_boundary_value.TestUSM102BoundaryValue) ... ok
+test_name_length_boundaries_1_2_100_101 (am1485.test.blackbox.boundary_value.test_us_m1_02_boundary_value.TestUSM102BoundaryValue) ... ok
+test_five_invalid_attempts_raises_value_error (am1485.test.blackbox.boundary_value.test_us_m1_03_boundary_value.TestUSM103BoundaryValue) ... ok
+test_just_below_zero_rejected_and_exact_fifth_attempt_succeeds (am1485.test.blackbox.boundary_value.test_us_m1_03_boundary_value.TestUSM103BoundaryValue) ... ok
+test_zero_financial_values_boundary_accepted (am1485.test.blackbox.boundary_value.test_us_m1_03_boundary_value.TestUSM103BoundaryValue) ... ok
+test_closed_date_equal_to_opened_date_boundary_passes (am1485.test.blackbox.boundary_value.test_us_m1_04_boundary_value.TestUSM104BoundaryValue) ... ok
+test_just_below_zero_and_above_max_fail (am1485.test.blackbox.boundary_value.test_us_m1_04_boundary_value.TestUSM104BoundaryValue) ... ok
+test_zero_and_exact_upper_bounds_pass (am1485.test.blackbox.boundary_value.test_us_m1_04_boundary_value.TestUSM104BoundaryValue) ... ok
+test_blank_applicant_id_raises_value_error (am1485.test.blackbox.boundary_value.test_us_m1_05_boundary_value.TestUSM105BoundaryValue) ... ok
+test_empty_accounts_and_zero_amounts_serialize_cleanly (am1485.test.blackbox.boundary_value.test_us_m1_05_boundary_value.TestUSM105BoundaryValue) ... ok
+test_empty_and_whitespace_records_rejected (am1485.test.blackbox.boundary_value.test_us_m1_06_boundary_value.TestUSM106BoundaryValue) ... ok
+test_single_valid_row_creates_file_and_appends_second_row (am1485.test.blackbox.boundary_value.test_us_m1_06_boundary_value.TestUSM106BoundaryValue) ... ok
+test_missing_and_empty_files_return_empty_list (am1485.test.blackbox.boundary_value.test_us_m1_07_boundary_value.TestUSM107BoundaryValue) ... ok
+test_single_row_and_blank_lines_filtered (am1485.test.blackbox.boundary_value.test_us_m1_07_boundary_value.TestUSM107BoundaryValue) ... ok
+test_empty_list_and_single_record_round_trip (am1485.test.blackbox.boundary_value.test_us_m1_08_boundary_value.TestUSM108BoundaryValue) ... ok
+test_missing_applicant_id_skips_row (am1485.test.blackbox.boundary_value.test_us_m1_08_boundary_value.TestUSM108BoundaryValue) ... ok
+test_immediate_exit_and_max_invalid_choices_boundary (am1485.test.blackbox.boundary_value.test_us_m1_09_boundary_value.TestUSM109BoundaryValue) ... ok
+test_duplicate_id_partition_rejected_case_insensitively (am1485.test.blackbox.equivalence_partitioning.test_us_m1_01_equivalence_partitioning.TestUSM101EquivalencePartitioning) ... ok
+test_non_numeric_age_partition_triggers_retry (am1485.test.blackbox.equivalence_partitioning.test_us_m1_01_equivalence_partitioning.TestUSM101EquivalencePartitioning) ... ok
+test_valid_partition_creates_credit_applicant (am1485.test.blackbox.equivalence_partitioning.test_us_m1_01_equivalence_partitioning.TestUSM101EquivalencePartitioning) ... ok
+test_invalid_applicant_id_partitions (am1485.test.blackbox.equivalence_partitioning.test_us_m1_02_equivalence_partitioning.TestUSM102EquivalencePartitioning) ... ok
+test_invalid_name_partitions (am1485.test.blackbox.equivalence_partitioning.test_us_m1_02_equivalence_partitioning.TestUSM102EquivalencePartitioning) ... ok
+test_valid_personal_info_partitions (am1485.test.blackbox.equivalence_partitioning.test_us_m1_02_equivalence_partitioning.TestUSM102EquivalencePartitioning) ... ok
+test_non_numeric_and_negative_partitions_reprompt_and_collect_accounts (am1485.test.blackbox.equivalence_partitioning.test_us_m1_03_equivalence_partitioning.TestUSM103EquivalencePartitioning) ... ok
+test_valid_financial_partition_without_extra_accounts (am1485.test.blackbox.equivalence_partitioning.test_us_m1_03_equivalence_partitioning.TestUSM103EquivalencePartitioning) ... ok
+test_invalid_account_dates_and_order_fail (am1485.test.blackbox.equivalence_partitioning.test_us_m1_04_equivalence_partitioning.TestUSM104EquivalencePartitioning) ... ok
+test_missing_fields_and_unparseable_values_fail (am1485.test.blackbox.equivalence_partitioning.test_us_m1_04_equivalence_partitioning.TestUSM104EquivalencePartitioning) ... ok
+test_valid_payload_with_open_and_closed_accounts_passes (am1485.test.blackbox.equivalence_partitioning.test_us_m1_04_equivalence_partitioning.TestUSM104EquivalencePartitioning) ... ok
+test_non_applicant_raises_type_error (am1485.test.blackbox.equivalence_partitioning.test_us_m1_05_equivalence_partitioning.TestUSM105EquivalencePartitioning) ... ok
+test_valid_applicant_preserves_account_dates_and_escapes_delimiters (am1485.test.blackbox.equivalence_partitioning.test_us_m1_05_equivalence_partitioning.TestUSM105EquivalencePartitioning) ... ok
+test_invalid_types_and_multiline_records_return_false (am1485.test.blackbox.equivalence_partitioning.test_us_m1_06_equivalence_partitioning.TestUSM106EquivalencePartitioning) ... ok
+test_valid_serialized_record_persists_to_nested_directory (am1485.test.blackbox.equivalence_partitioning.test_us_m1_06_equivalence_partitioning.TestUSM106EquivalencePartitioning) ... ok
+test_invalid_path_types_return_empty_list (am1485.test.blackbox.equivalence_partitioning.test_us_m1_07_equivalence_partitioning.TestUSM107EquivalencePartitioning) ... ok
+test_valid_multi_row_file_returns_rows_in_order (am1485.test.blackbox.equivalence_partitioning.test_us_m1_07_equivalence_partitioning.TestUSM107EquivalencePartitioning) ... ok
+test_valid_row_preserves_financials_and_hrm22_account_dates (am1485.test.blackbox.equivalence_partitioning.test_us_m1_08_equivalence_partitioning.TestUSM108EquivalencePartitioning) ... ok
+test_add_list_find_and_missing_id_flows (am1485.test.blackbox.equivalence_partitioning.test_us_m1_09_equivalence_partitioning.TestUSM109EquivalencePartitioning) ... ok
+test_seeded_random_valid_profiles_succeed (am1485.test.blackbox.random_based.test_us_m1_01_random_based.TestUSM101RandomBased) ... ok
+test_seeded_random_invalid_ages_fail (am1485.test.blackbox.random_based.test_us_m1_02_random_based.TestUSM102RandomBased) ... ok
+test_seeded_random_valid_combinations_pass (am1485.test.blackbox.random_based.test_us_m1_02_random_based.TestUSM102RandomBased) ... ok
+test_seeded_random_valid_financial_sets_converted_accurately (am1485.test.blackbox.random_based.test_us_m1_03_random_based.TestUSM103RandomBased) ... ok
+test_seeded_random_valid_payloads_pass (am1485.test.blackbox.random_based.test_us_m1_04_random_based.TestUSM104RandomBased) ... ok
+test_seeded_random_applicants_produce_single_line_json_rows (am1485.test.blackbox.random_based.test_us_m1_05_random_based.TestUSM105RandomBased) ... ok
+test_seeded_random_rows_append_without_data_loss (am1485.test.blackbox.random_based.test_us_m1_06_random_based.TestUSM106RandomBased) ... ok
+test_seeded_random_saved_rows_loaded_verbatim (am1485.test.blackbox.random_based.test_us_m1_07_random_based.TestUSM107RandomBased) ... ok
+test_seeded_random_rows_round_trip_accurately (am1485.test.blackbox.random_based.test_us_m1_08_random_based.TestUSM108RandomBased) ... ok
+test_seeded_random_applicants_added_and_listed (am1485.test.blackbox.random_based.test_us_m1_09_random_based.TestUSM109RandomBased) ... ok
 test_age_regex_flip_to_valid_profile (am1485.test.whitebox.concolic.test_us_m1_01_concolic_testing.TestUSM101ConcolicTesting)
 Seed (PC_1: non-numeric age) -> flip to valid whole-number age (PC_3). ... ok
 test_duplicate_id_flip_to_unique_id (am1485.test.whitebox.concolic.test_us_m1_01_concolic_testing.TestUSM101ConcolicTesting)
@@ -46,9 +95,66 @@ test_eof_interrupt_and_main_menu_alias (am1485.test.whitebox.concolic.test_us_m1
 Seed EOFError exit -> verify run_main_menu delegates cleanly. ... ok
 test_trace_3_invalid_cutoff_flip_to_reset_and_exit (am1485.test.whitebox.concolic.test_us_m1_09_concolic_testing.TestUSM109ConcolicTesting)
 Trace 3: seed invalid cutoff -> flip via valid option '2' -> exit. ... ok
+test_filters_non_string_and_blank_entries_in_existing_ids (am1485.test.whitebox.condition_testing.test_us_m1_01_condition_testing.TestUSM101ConditionTesting) ... ok
+test_handles_non_string_input_return_values (am1485.test.whitebox.condition_testing.test_us_m1_01_condition_testing.TestUSM101ConditionTesting) ... ok
+test_boolean_and_non_integer_age_conditions (am1485.test.whitebox.condition_testing.test_us_m1_02_condition_testing.TestUSM102ConditionTesting) ... ok
+test_non_string_name_and_id_conditions (am1485.test.whitebox.condition_testing.test_us_m1_02_condition_testing.TestUSM102ConditionTesting) ... ok
+test_whitespace_only_name_and_id_conditions (am1485.test.whitebox.condition_testing.test_us_m1_02_condition_testing.TestUSM102ConditionTesting) ... ok
+test_rejects_nan_and_inf_strings_and_non_string_inputs (am1485.test.whitebox.condition_testing.test_us_m1_03_condition_testing.TestUSM103ConditionTesting) ... ok
+test_boolean_and_non_finite_conditions_rejected (am1485.test.whitebox.condition_testing.test_us_m1_04_condition_testing.TestUSM104ConditionTesting) ... ok
+test_bool_and_non_finite_values_fall_back_safely (am1485.test.whitebox.condition_testing.test_us_m1_05_condition_testing.TestUSM105ConditionTesting) ... ok
+test_carriage_return_rejected_and_unwritable_parent_returns_false (am1485.test.whitebox.condition_testing.test_us_m1_06_condition_testing.TestUSM106ConditionTesting) ... ok
+test_unreadable_file_returns_empty_list (am1485.test.whitebox.condition_testing.test_us_m1_07_condition_testing.TestUSM107ConditionTesting) ... ok
+test_malformed_numbers_and_bool_age_fall_back (am1485.test.whitebox.condition_testing.test_us_m1_08_condition_testing.TestUSM108ConditionTesting) ... ok
+test_eof_exit_validation_failure_and_skipped_row_warning (am1485.test.whitebox.condition_testing.test_us_m1_09_condition_testing.TestUSM109ConditionTesting) ... ok
+test_multiple_retry_iterations_before_success (am1485.test.whitebox.loop_testing.test_us_m1_01_loop_testing.TestUSM101LoopTesting) ... ok
+test_zero_existing_ids_and_single_iteration_success (am1485.test.whitebox.loop_testing.test_us_m1_01_loop_testing.TestUSM101LoopTesting) ... ok
+test_repeated_validation_calls_across_cases (am1485.test.whitebox.loop_testing.test_us_m1_02_loop_testing.TestUSM102LoopTesting) ... ok
+test_zero_accounts_and_multiple_accounts_loop_iterations (am1485.test.whitebox.loop_testing.test_us_m1_03_loop_testing.TestUSM103LoopTesting) ... ok
+test_zero_one_and_multiple_accounts (am1485.test.whitebox.loop_testing.test_us_m1_04_loop_testing.TestUSM104LoopTesting) ... ok
+test_zero_one_and_multiple_accounts_serialization (am1485.test.whitebox.loop_testing.test_us_m1_05_loop_testing.TestUSM105LoopTesting) ... ok
+test_repeated_appends_preserve_line_order (am1485.test.whitebox.loop_testing.test_us_m1_06_loop_testing.TestUSM106LoopTesting) ... ok
+test_strips_crlf_and_skips_blank_lines (am1485.test.whitebox.loop_testing.test_us_m1_07_loop_testing.TestUSM107LoopTesting) ... ok
+test_mixed_valid_and_invalid_rows_collected_separately (am1485.test.whitebox.loop_testing.test_us_m1_08_loop_testing.TestUSM108LoopTesting) ... ok
+test_multiple_list_and_invalid_iterations_before_exit (am1485.test.whitebox.loop_testing.test_us_m1_09_loop_testing.TestUSM109LoopTesting) ... ok
+test_kills_attempt_limit_and_duplicate_id_mutants (am1485.test.whitebox.mutation.test_us_m1_01_mutation.TestUSM101Mutation) ... ok
+test_kills_length_comparison_mutants_on_name (am1485.test.whitebox.mutation.test_us_m1_02_mutation.TestUSM102Mutation) ... ok
+test_kills_relational_boundary_mutants_on_age_and_lengths (am1485.test.whitebox.mutation.test_us_m1_02_mutation.TestUSM102Mutation) ... ok
+test_kills_negative_boundary_and_dictionary_key_mutants (am1485.test.whitebox.mutation.test_us_m1_03_mutation.TestUSM103Mutation) ... ok
+test_kills_relational_boundary_mutants (am1485.test.whitebox.mutation.test_us_m1_04_mutation.TestUSM104Mutation) ... ok
+test_kills_missing_key_and_type_check_mutants (am1485.test.whitebox.mutation.test_us_m1_05_mutation.TestUSM105Mutation) ... ok
+test_kills_newline_guard_and_append_mode_mutants (am1485.test.whitebox.mutation.test_us_m1_06_mutation.TestUSM106Mutation) ... ok
+test_kills_rstrip_and_empty_return_mutants (am1485.test.whitebox.mutation.test_us_m1_07_mutation.TestUSM107Mutation) ... ok
+test_kills_skip_log_and_return_tuple_mutants (am1485.test.whitebox.mutation.test_us_m1_08_mutation.TestUSM108Mutation) ... ok
+test_kills_serialization_error_and_case_lookup_mutants (am1485.test.whitebox.mutation.test_us_m1_09_mutation.TestUSM109Mutation) ... ok
+test_format_plain_value_variants (am1485.test.whitebox.statement_branch.test_menu_helpers.TestMenuHelpersCoverage) ... ok
+test_handle_add_applicant_error_and_success_paths (am1485.test.whitebox.statement_branch.test_menu_helpers.TestMenuHelpersCoverage) ... ok
+test_handle_assess_applicant_if_present (am1485.test.whitebox.statement_branch.test_menu_helpers.TestMenuHelpersCoverage) ... ok
+test_handle_list_and_find_applicant_branches (am1485.test.whitebox.statement_branch.test_menu_helpers.TestMenuHelpersCoverage) ... ok
+test_pick_metric_first_match_and_fallback (am1485.test.whitebox.statement_branch.test_menu_helpers.TestMenuHelpersCoverage) ... ok
+test_branch_non_numeric_age_then_validation_error_then_success (am1485.test.whitebox.statement_branch.test_us_m1_01_statement_branch.TestUSM101StatementBranch) ... ok
+test_all_three_fields_invalid_collects_errors_across_blocks (am1485.test.whitebox.statement_branch.test_us_m1_02_statement_branch.TestUSM102StatementBranch) ... ok
+test_whitespace_normalisation_branch_passes (am1485.test.whitebox.statement_branch.test_us_m1_02_statement_branch.TestUSM102StatementBranch) ... ok
+test_exercises_blank_account_branch_conversion_error_and_account_addition (am1485.test.whitebox.statement_branch.test_us_m1_03_statement_branch.TestUSM103StatementBranch) ... ok
+test_invalid_account_entry_and_missing_account_keys (am1485.test.whitebox.statement_branch.test_us_m1_04_statement_branch.TestUSM104StatementBranch) ... ok
+test_non_dict_input_and_non_list_accounts_branches (am1485.test.whitebox.statement_branch.test_us_m1_04_statement_branch.TestUSM104StatementBranch) ... ok
+test_fallback_credit_accounts_attribute_and_non_dict_entries (am1485.test.whitebox.statement_branch.test_us_m1_05_statement_branch.TestUSM105StatementBranch) ... ok
+test_directory_target_and_os_error_recovery_return_false (am1485.test.whitebox.statement_branch.test_us_m1_06_statement_branch.TestUSM106StatementBranch) ... ok
+test_directory_target_and_os_error_recovery (am1485.test.whitebox.statement_branch.test_us_m1_07_statement_branch.TestUSM107StatementBranch) ... ok
+test_non_list_input_and_non_dict_json_branches (am1485.test.whitebox.statement_branch.test_us_m1_08_statement_branch.TestUSM108StatementBranch) ... ok
+test_save_failure_and_empty_list_branches (am1485.test.whitebox.statement_branch.test_us_m1_09_statement_branch.TestUSM109StatementBranch) ... ok
+test_signed_age_path_constraint_evaluation (am1485.test.whitebox.symbolic_execution.test_us_m1_01_symbolic_execution.TestUSM101SymbolicExecution) ... ok
+test_name_and_id_symbolic_constraints (am1485.test.whitebox.symbolic_execution.test_us_m1_02_symbolic_execution.TestUSM102SymbolicExecution) ... ok
+test_symbolic_path_constraints_for_signed_and_whitespace_numbers (am1485.test.whitebox.symbolic_execution.test_us_m1_03_symbolic_execution.TestUSM103SymbolicExecution) ... ok
+test_numeric_and_date_ordering_constraints (am1485.test.whitebox.symbolic_execution.test_us_m1_04_symbolic_execution.TestUSM104SymbolicExecution) ... ok
+test_id_uppercase_and_name_whitespace_constraints (am1485.test.whitebox.symbolic_execution.test_us_m1_05_symbolic_execution.TestUSM105SymbolicExecution) ... ok
+test_path_trims_outer_whitespace_and_flushes_record (am1485.test.whitebox.symbolic_execution.test_us_m1_06_symbolic_execution.TestUSM106SymbolicExecution) ... ok
+test_path_instance_accepted_directly (am1485.test.whitebox.symbolic_execution.test_us_m1_07_symbolic_execution.TestUSM107SymbolicExecution) ... ok
+test_lowercase_id_is_normalised_to_uppercase (am1485.test.whitebox.symbolic_execution.test_us_m1_08_symbolic_execution.TestUSM108SymbolicExecution) ... ok
+test_quit_alias_and_cancelled_entry_path (am1485.test.whitebox.symbolic_execution.test_us_m1_09_symbolic_execution.TestUSM109SymbolicExecution) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 0.006s
+Ran 130 tests in 0.128s
 
 OK
 Age must be a whole number.
