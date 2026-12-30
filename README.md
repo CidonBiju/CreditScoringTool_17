@@ -143,3 +143,20 @@ Expect two messages explaining the 599 limit, payment first. Replace 600
 with 599 and expect an empty list. Pass the original score to the function
 once and keep its reasons for display. The [test and integration guide](evidence/gu12/issue17-manual-override-log.md)
 covers the caller, separate technique runs, coverage and path conditions.
+
+### Score Recalculation Request (#18)
+
+Extract the ZIP, open the folder containing `main.py` in PyCharm, select a
+Python 3.10+ interpreter and open **View → Tool Windows → Terminal**.
+From that folder run the two commands below. Both use the standard library.
+
+```sh
+python -m gu12.demo_score_recalculation
+python -m unittest discover -s gu12 -t . -p "test_score_recalculation.py" -v
+```
+
+The [demo](gu12/demo_score_recalculation.py) uses a fictional applicant
+in memory. Expect 630 initially, 688 after the income update and 599 after
+a payment correction, with the raw score 666 and a cap explanation. The
+shared menu is separate. See the [test results and officer integration notes](evidence/gu12/issue18-score-recalculation.md)
+for handling updates, running each technique and reproducing coverage.
