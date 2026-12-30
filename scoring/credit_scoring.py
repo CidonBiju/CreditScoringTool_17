@@ -14,6 +14,7 @@ from operator import itemgetter
 from re import fullmatch
 
 from ingestion.credit_applicant import CreditApplicant
+from metrics.financial_metrics import build_metrics_profile
 
 
 def rank_score_factors(score_breakdown: dict) -> dict:
@@ -315,16 +316,40 @@ def flag_score_caps(metrics_profile: dict, score: int) -> list[str]:
 
 def recalculate_score(applicant: CreditApplicant,
                       profile_name: str = "Standard") -> dict:
-    """US-M3-08: Recalculate the score after the applicant's file changes.
+    """US-M3-08: Rebuild today's score from the current applicant, without saving it.
 
-    Args:
-        applicant: The updated applicant.
-        profile_name: The weighting profile to use.
-
-    Returns:
-        The new score result, as returned by apply_weighting_profile().
+    Standard selects Conservative. The profile and signed score_breakdown
+    describe raw_score. The final score includes any cap explained by cap_flags.
+    Invalid requests and missing scoring inputs raise ValueError.
     """
-    raise NotImplementedError
+    if not isinstance(applicant, CreditApplicant):
+        raise ValueError("Expected a CreditApplicant")
+    if profile_name == "Standard":
+        profile_name = "Conservative"
+    elif profile_name not in ("Conservative", "High Risk"):
+        raise ValueError("Unknown weighting profile")
+
+    try:
+        metrics = build_metrics_profile(applicant, date.today())
+    except (AttributeError, TypeError, OverflowError) as error:
+        raise ValueError("Malformed applicant data") from error
+
+    # A partial profile can still be scored if only unrelated metrics are missing.
+    if metrics["dti"] is None:
+        raise ValueError("Cannot calculate debt-to-income ratio")
+    payments = metrics["payment_history"]
+    if payments is None or payments["consistency_score"] is None:
+        raise ValueError("Insufficient payment history")
+    usage = metrics["overall_utilisation"]
+    if usage is None or usage["utilisation"] is None:
+        raise ValueError("Cannot calculate credit utilisation")
+
+    result = apply_weighting_profile(metrics, profile_name)
+    result["raw_score"] = result["score"]
+    result["cap_flags"] = flag_score_caps(metrics, result["raw_score"])
+    if result["cap_flags"]:
+        result["score"] = SEVERE_SCORE_CAP
+    return result
 
 
 def generate_score_summary(score: int, factors: dict) -> str:
