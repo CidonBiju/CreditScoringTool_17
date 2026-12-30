@@ -16,8 +16,10 @@ class ComparisonPaths(unittest.TestCase):
 
     def test_p4_to_p10_invalid_member_prefixes(self):
         # Fix A=35. Reach history and key guards with 35 <= member age <= 44.
+        invalid_history = CreditApplicant("A", "One", 35)
+        invalid_history.score_history = {}  # The constructor converts an empty dict to a list.
         witnesses = [(None, "CreditApplicant"), (CreditApplicant("A", "One", 17), "applicant age"),
-                     (CreditApplicant("A", "One", 35, score_history={}), "score_history"),
+                     (invalid_history, "score_history"),
                      (CreditApplicant("A", "One", 35, score_history=[0]), "dictionary"),
                      (CreditApplicant("A", "One", 44, score_history=[{"score": 299}]), "latest score"),
                      (CreditApplicant("", "One", 44, score_history=[{"score": 300}]), "Missing")]
