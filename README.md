@@ -127,3 +127,19 @@ scores from a consistent weighting profile. The comparison leaves the credit
 score and lending decision unchanged. See the [test results and path
 conditions](evidence/gu12/issue16-peer-comparison.md) for the age bands,
 individual runs, coverage and pending menu check.
+
+### Manual Override Log (#17)
+
+Open the extracted folder containing `main.py` in PyCharm, select Python
+3.10+ and open **View → Tool Windows → Terminal**. Run both commands
+from that folder. The tests need only the standard library.
+
+```sh
+python -m unittest discover -s gu12 -t . -p "test_score_caps.py" -v
+python -c "from scoring.credit_scoring import flag_score_caps; print(flag_score_caps(dict(payment_history=dict(severe_events=1), negative_records=dict(max_severity=3)), 600))"
+```
+
+Expect two messages explaining the 599 limit, payment first. Replace 600
+with 599 and expect an empty list. Pass the original score to the function
+once and keep its reasons for display. The [test and integration guide](evidence/gu12/issue17-manual-override-log.md)
+covers the caller, separate technique runs, coverage and path conditions.
