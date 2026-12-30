@@ -1,9 +1,9 @@
-Name                             Stmts   Miss Branch BrPart  Cover   Missing
-----------------------------------------------------------------------------
-ingestion/__init__.py                0      0      0      0   100%
-ingestion/applicant_input.py       239     13    134     13    92%   54->56, 154->156, 181->183, 189->191, 195->197, 201, 224-229, 338, 403, 428, 433, 436-438
-ingestion/applicant_storage.py     121      3     48      1    98%   30-31, 37
-ingestion/credit_applicant.py       18      0      0      0   100%
-ingestion/menu.py                  109     10     32      2    90%   37-58, 105->108
-----------------------------------------------------------------------------
-TOTAL                              487     26    214     16    93%
+Name                             Stmts   Miss  Cover   Missing
+--------------------------------------------------------------
+ingestion/__init__.py                0      0   100%
+ingestion/applicant_input.py       261     19    93%   217, 240-245, 261-264, 381, 446, 451, 454-458, 490, 497, 500-505
+ingestion/applicant_storage.py     121      3    98%   30-31, 37
+ingestion/credit_applicant.py       18      0   100%
+ingestion/menu.py                  251    134    47%   29-49, 54-57, 71-92, 201-202, 215-228, 236-408, 445-446
+--------------------------------------------------------------
+TOTAL                              651    156    76%
