@@ -35,3 +35,14 @@ class PayoffBoundaries(unittest.TestCase):
     def test_zero_minimum_uses_existing_three_percent_rule(self):
         self.assertEqual(simulate_card_payoff(applicant(minimum=0), "C1"),
                          {"current_score": 631, "simulated_score": 714, "change": 83})
+
+    def test_zero_one_and_two_matching_ids(self):
+        person = applicant(card("X", 0, 1000), minimum=0)
+        with self.assertRaises(ValueError):
+            simulate_card_payoff(person, "")
+        with self.assertRaises(ValueError):
+            simulate_card_payoff(person, "Y")
+        self.assertEqual(simulate_card_payoff(person, "X")["change"], 0)
+        person.accounts.append(card(" x ", 0, 500))
+        with self.assertRaises(ValueError):
+            simulate_card_payoff(person, "X")
