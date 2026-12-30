@@ -29,3 +29,12 @@ class CapBoundaries(unittest.TestCase):
         for metrics in (None, {}, {"payment_history": {}}, profile(-1), profile(0, -1), profile(0, 5)):
             with self.subTest(metrics=metrics), self.assertRaises(ValueError):
                 flag_score_caps(metrics, 599)
+
+    def test_minimum_required_sections(self):
+        metrics = profile()
+        self.assertEqual(flag_score_caps(metrics, 600), [])
+        for section in metrics:
+            incomplete = metrics.copy()
+            del incomplete[section]
+            with self.subTest(section=section), self.assertRaisesRegex(ValueError, section):
+                flag_score_caps(incomplete, 600)

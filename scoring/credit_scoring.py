@@ -272,17 +272,45 @@ def compare_with_age_bracket(score: int, age: int,
             "difference": float(score - average)}
 
 
-def flag_score_caps(metrics_profile: dict, score: int) -> list:
-    """US-M3-07: Flag when the score was capped by a severe negative metric.
+# The coursework risk model treats scores below 600 as high risk.
+SEVERE_SCORE_CAP = 599
 
-    Args:
-        metrics_profile: The profile from build_metrics_profile().
-        score: The score before any caps.
 
-    Returns:
-        A list of flag messages explaining each cap applied.
+def flag_score_caps(metrics_profile: dict, score: int) -> list[str]:
+    """US-M3-07: Explain a cap on a pre-cap score from 300 to 850.
+
+    Return one message per applicable cause, payment first. The caller
+    uses SEVERE_SCORE_CAP when the list is non-empty. Neither the profile
+    nor the original score is changed. Invalid or missing inputs raise ValueError.
     """
-    raise NotImplementedError
+    if type(score) is not int or not 300 <= score <= 850:
+        raise ValueError("score must be an integer from 300 to 850")
+    if not isinstance(metrics_profile, dict):
+        raise ValueError("metrics_profile must be a dictionary")
+
+    payments = metrics_profile.get("payment_history")
+    if not isinstance(payments, dict):
+        raise ValueError("Missing or invalid payment_history")
+    events = payments.get("severe_events")
+    if type(events) is not int or events < 0:
+        raise ValueError("severe_events must be a non-negative integer")
+
+    records = metrics_profile.get("negative_records")
+    if not isinstance(records, dict):
+        raise ValueError("Missing or invalid negative_records")
+    severity = records.get("max_severity")
+    if type(severity) is not int or not 0 <= severity <= 4:
+        raise ValueError("max_severity must be an integer from 0 to 4")
+
+    if score <= SEVERE_SCORE_CAP:
+        return []
+
+    flags = []
+    if events > 0:
+        flags.append(f"Score capped at {SEVERE_SCORE_CAP} due to a missed or defaulted payment.")
+    if severity >= 3:
+        flags.append(f"Score capped at {SEVERE_SCORE_CAP} due to a severe public record (severity {severity}).")
+    return flags
 
 
 def recalculate_score(applicant: CreditApplicant,
