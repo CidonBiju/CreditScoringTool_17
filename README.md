@@ -160,3 +160,19 @@ in memory. Expect 630 initially, 688 after the income update and 599 after
 a payment correction, with the raw score 666 and a cap explanation. The
 shared menu is separate. See the [test results and officer integration notes](evidence/gu12/issue18-score-recalculation.md)
 for handling updates, running each technique and reproducing coverage.
+
+### Score Simulation (#12)
+
+Extract the project, open the folder containing `main.py` in PyCharm and
+select Python 3.10+. Run these commands in **View → Tool Windows → Terminal**
+from that folder. Both use the standard library.
+
+```sh
+python -m gu12.demo_score_simulation
+python -m unittest discover -s gu12 -t . -p "test_score_simulation.py" -v
+```
+
+The demo compares two separate payoffs from the same fictional applicant.
+Expect 630 → 686 for A and 630 → 658 for B, with the original £600 debt
+and £30 minimum unchanged. See the [test results and path conditions](evidence/gu12/issue12-score-simulation.md)
+for the proportional minimum estimate, menu checks and coverage commands.

@@ -7,6 +7,7 @@ credit score (300 to 850).
 """
 
 from bisect import bisect_right
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from math import isfinite
@@ -48,16 +49,53 @@ def rank_score_factors(score_breakdown: dict) -> dict:
 
 
 def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
-    """US-M3-02: Show how the score would change if one card was paid off.
+    """US-M3-02: Estimate the effect of paying off one open credit card.
 
-    Args:
-        applicant: The applicant to simulate for.
-        card_id: ID of the credit card to pay off.
+    Match a unique ID ignoring case and surrounding spaces. Keep the limit
+    open and scale the reported monthly minimum by the debt left unpaid.
+    Both scores use the default profile and caps. No records are saved.
 
-    Returns:
-        {"current_score": int, "simulated_score": int, "change": int}
+    Return integer current_score, simulated_score and signed change.
+    Raise ValueError for invalid requests or insufficient scoring data.
     """
-    raise NotImplementedError
+    if not isinstance(applicant, CreditApplicant) or not isinstance(applicant.accounts, list):
+        raise ValueError("Expected an applicant with a list of accounts")
+    if not isinstance(card_id, str) or not card_id.strip():
+        raise ValueError("A non-blank card ID is required")
+
+    wanted = card_id.strip().casefold()
+    matches = []
+    for index, account in enumerate(applicant.accounts):
+        if not isinstance(account, dict) or not isinstance(account.get("id"), str):
+            raise ValueError("Each account needs a text ID")
+        if account["id"].strip().casefold() == wanted:
+            matches.append(index)
+    if len(matches) != 1:
+        raise ValueError("Card ID must identify exactly one account")
+    selected = matches[0]
+    card = applicant.accounts[selected]
+    if card.get("type") != "credit_card" or card.get("status") != "open":
+        raise ValueError("Select an open credit card")
+
+    balance, limit = card.get("balance"), card.get("limit")
+    total, minimum = applicant.card_balance, applicant.card_min_payment
+    for amount in (balance, limit, total, minimum):
+        if type(amount) not in (int, float) or not isfinite(amount) or amount < 0:
+            raise ValueError("Card amounts must be finite non-negative numbers")
+    if limit == 0 or balance > total:
+        raise ValueError("Check the credit limit and total card balance")
+
+    current = recalculate_score(applicant)["score"]
+    simulated = current
+    if balance > 0:
+        projected = deepcopy(applicant)
+        projected.accounts[selected]["balance"] = 0
+        # The file stores a single minimum across cards. Estimate it to the penny.
+        remaining = Decimal(str(total)) - Decimal(str(balance))
+        projected.card_balance = float(remaining)
+        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / Decimal(str(total)), 2))
+        simulated = recalculate_score(projected)["score"]
+    return {"current_score": current, "simulated_score": simulated, "change": simulated - current}
 
 
 def format_score_history(score_history: list, months: int = 12) -> str:
