@@ -17,7 +17,7 @@ class TestUSM109EquivalencePartitioning(unittest.TestCase):
             inputs = [
                 "1",
                 "Alice Smith", "APP-1001", "30",
-                "3000", "900", "1000", "5000", "1200", "done",
+                "3000", "", "900", "150", "900", "1000", "5000", "1200", "60", "done",
                 "2",
                 "3", "app-1001",
                 "3", "   ",

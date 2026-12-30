@@ -10,16 +10,15 @@ class TestUSM103ConditionTesting(unittest.TestCase):
     def test_rejects_nan_and_inf_strings_and_non_string_inputs(self) -> None:
         # math.isfinite(amount) catches 'nan' and 'inf'; isinstance guards handle None
         inputs = [
-            "nan",
-            "inf",
-            "-inf",
-            None,
-            "1800",
-            "900",
-            "0",
-            "3000",
-            "200",
-            None,
+            "nan", "inf", "-inf", None, "1800",  # monthly_income
+            "",                                   # income_type -> salaried
+            "700",                                # housing_payment
+            "0",                                  # loan_payments
+            "900",                                # monthly_expenses
+            "0",                                  # total_debt
+            "3000",                               # credit_limit
+            "200", None,                          # current_balance (None retries, then 200)
+            "50",                                 # card_min_payment
             "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):

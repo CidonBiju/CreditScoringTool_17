@@ -22,7 +22,7 @@ class TestUSM109StatementBranch(unittest.TestCase):
             inputs = [
                 "1",
                 "Bob Jones", "APP-2001", "40",
-                "3000", "800", "0", "4000", "500", "done",
+                "3000", "", "800", "0", "800", "0", "4000", "500", "30", "done",
                 "0",
             ]
             buf2 = io.StringIO()
