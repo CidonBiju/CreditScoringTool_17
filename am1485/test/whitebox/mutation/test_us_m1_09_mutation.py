@@ -17,7 +17,7 @@ class TestUSM109Mutation(unittest.TestCase):
             inputs = [
                 "1",
                 "Dan Ray", "APP-4001", "35",
-                "2000", "", "500", "0", "500", "0", "3000", "100", "20", "done",
+                "2000", "", "500", "0", "500", "0", "3000", "100", "20", "done", "done",
                 "0",
             ]
             buf = io.StringIO()

@@ -19,7 +19,7 @@ class TestUSM103ConditionTesting(unittest.TestCase):
             "3000",                               # credit_limit
             "200", None,                          # current_balance (None retries, then 200)
             "50",                                 # card_min_payment
-            "done",
+            "done", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()

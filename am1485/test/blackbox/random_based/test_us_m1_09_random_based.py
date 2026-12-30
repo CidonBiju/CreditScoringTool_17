@@ -38,7 +38,7 @@ class TestUSM109RandomBased(unittest.TestCase):
                         "2000",
                         "200",
                         "25",
-                        "done",
+                        "done", "done",
                     ]
                 )
             inputs.extend(["2", "0"])

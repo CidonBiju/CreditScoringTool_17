@@ -5,6 +5,7 @@ Owner: Ashvin. User story US-M1-09.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Optional, Union
 
@@ -21,6 +22,39 @@ from ingestion.applicant_storage import (
     serialize_applicant,
 )
 from ingestion.credit_applicant import CreditApplicant
+
+
+def _format_plain_value(value: object, empty_text: str = "none") -> str:
+    """Render dicts, lists, tuples, or scalars as plain text without braces."""
+    if value is None:
+        return empty_text
+    if isinstance(value, dict):
+        if not value:
+            return empty_text
+        parts: list[str] = []
+        for k, v in value.items():
+            label = str(k).replace("_", " ")
+            if isinstance(v, float):
+                parts.append(f"{label}={v:.2f}")
+            elif isinstance(v, (list, tuple)):
+                inner = ", ".join(str(x) for x in v) if v else "none"
+                parts.append(f"{label}=[{inner}]")
+            else:
+                parts.append(f"{label}={v}")
+        return ", ".join(parts)
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(x) for x in value) if value else empty_text
+    if isinstance(value, float):
+        return f"{value:.2f}"
+    return str(value)
+
+
+def _pick_metric(metrics: dict, *keys: str) -> object:
+    """Return the first present, non-None value from metrics for the given keys."""
+    for key in keys:
+        if key in metrics and metrics[key] is not None:
+            return metrics[key]
+    return None
 
 
 def _load_existing_applicants(file_path: Union[str, Path]) -> list[CreditApplicant]:
@@ -104,6 +138,14 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
     applicant.card_min_payment = float(financial_data.get("card_min_payment", 0.0))
     if isinstance(financial_data.get("accounts"), list):
         applicant.accounts = _map_accounts_to_model(financial_data["accounts"])
+    if isinstance(financial_data.get("payment_records"), list):
+        applicant.payment_records = [
+            str(item).strip().upper() for item in financial_data["payment_records"]
+        ]
+    if isinstance(financial_data.get("public_records"), list):
+        applicant.public_records = list(financial_data["public_records"])
+    if isinstance(financial_data.get("searches"), list):
+        applicant.searches = list(financial_data["searches"])
 
     try:
         serialized = serialize_applicant(applicant)
@@ -126,7 +168,13 @@ def _handle_list_applicants(file_path: Union[str, Path]) -> list[CreditApplicant
         return []
 
     for app in applicants:
-        print(f"{app.applicant_id} | {app.name} | age={app.age}")
+        acc_count = len(app.accounts) if isinstance(app.accounts, list) else 0
+        pay_count = len(app.payment_records) if isinstance(app.payment_records, list) else 0
+        print(
+            f"{app.applicant_id} | {app.name} | age={app.age} | "
+            f"income=£{app.monthly_income:.2f} ({app.income_type}) | "
+            f"card=£{app.card_balance:.2f} | accounts={acc_count} | payments={pay_count}"
+        )
     return applicants
 
 
@@ -139,14 +187,225 @@ def _handle_find_applicant(file_path: Union[str, Path]) -> Optional[CreditApplic
     applicants = _load_existing_applicants(file_path)
     for app in applicants:
         if app.applicant_id.strip().upper() == query:
+            accounts = app.accounts if isinstance(app.accounts, list) else []
+            payments = app.payment_records if isinstance(app.payment_records, list) else []
             print(
                 f"Found {app.applicant_id}: {app.name} "
-                f"(age={app.age}, income={app.monthly_income})"
+                f"(age={app.age}, income_type={app.income_type}, "
+                f"income=£{app.monthly_income:.2f}, housing=£{app.housing_payment:.2f}, "
+                f"loans=£{app.loan_payments:.2f}, card_balance=£{app.card_balance:.2f}, "
+                f"card_min=£{app.card_min_payment:.2f}, accounts={len(accounts)}, "
+                f"payments={payments})"
             )
+            for acc in accounts:
+                if isinstance(acc, dict):
+                    print(
+                        f"  - {acc.get('id', 'ACC')}: {acc.get('type', 'account')} | "
+                        f"bal=£{acc.get('balance', 0)} | lim=£{acc.get('limit', 0)} | "
+                        f"status={acc.get('status', 'unknown')} | "
+                        f"opened={acc.get('opened')} | closed={acc.get('closed')}"
+                    )
             return app
 
     print(f"Applicant '{query}' not found.")
     return None
+
+
+def _prompt_optional_loan_request() -> dict:
+    raw_amount = input("Requested loan amount (£, default 5000): ").strip()
+    raw_term = input("Loan term in months (default 24): ").strip()
+
+    try:
+        amount = float(raw_amount) if raw_amount else 5000.0
+    except ValueError:
+        amount = 5000.0
+
+    try:
+        term_months = int(raw_term) if raw_term else 24
+    except ValueError:
+        term_months = 24
+
+    return {
+        "amount": amount,
+        "term_months": term_months,
+        "purpose": "personal_loan",
+    }
+
+
+def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
+    query = input("Enter applicant ID to assess: ").strip().upper()
+    if not query:
+        print("Applicant ID cannot be blank.")
+        return
+
+    applicants = _load_existing_applicants(file_path)
+    applicant = next(
+        (app for app in applicants if app.applicant_id.strip().upper() == query),
+        None,
+    )
+    if applicant is None:
+        print(f"Applicant '{query}' not found.")
+        return
+
+    loan_request = _prompt_optional_loan_request()
+    today = date.today()
+
+    from metrics.financial_metrics import build_metrics_profile
+    from scoring.credit_scoring import (
+        flag_score_caps,
+        generate_score_summary,
+        rank_score_factors,
+        recalculate_score,
+    )
+    from decision.risk_decision import (
+        assess_loan_request_suitability,
+        assess_repayment_affordability,
+        calculate_max_loan_amount,
+        classify_risk_category,
+        generate_decision_summary,
+        make_lending_decision,
+        recommend_interest_rate,
+        requires_manual_review,
+        validate_application,
+    )
+
+    # 1. Module 2: Metrics profile
+    try:
+        metrics = build_metrics_profile(applicant, today)
+    except Exception as exc:
+        print(f"Metrics calculation failed: {exc}")
+        return
+
+    card_utilisation = _pick_metric(
+        metrics,
+        "card_utilisation",
+        "card_utilization",
+        "credit_card_utilisation",
+        "credit_card_utilization",
+    )
+    credit_history_age = _pick_metric(
+        metrics,
+        "credit_history_age",
+        "history_age",
+        "account_age",
+        "credit_age",
+    )
+    negative_records = _pick_metric(
+        metrics,
+        "negative_records",
+        "public_records",
+        "adverse_records",
+    )
+    recent_activity = _pick_metric(
+        metrics,
+        "recent_activity",
+        "searches",
+        "credit_searches",
+        "recent_searches",
+    )
+
+    print(f"\n--- Metrics ({applicant.applicant_id} - {applicant.name}) ---")
+    print(
+        f"Completeness: {_format_plain_value(metrics.get('completeness'))} | "
+        f"thin_file={_format_plain_value(metrics.get('thin_file'))}"
+    )
+    if metrics.get("data_issues"):
+        print(f"Data issues: {_format_plain_value(metrics['data_issues'])}")
+    print(f"DTI: {_format_plain_value(metrics.get('dti'))}")
+    print(f"Overall utilisation: {_format_plain_value(metrics.get('overall_utilisation'))}")
+    print(f"Card utilisation: {_format_plain_value(card_utilisation)}")
+    print(f"Credit history age: {_format_plain_value(credit_history_age)}")
+    print(f"Payment history: {_format_plain_value(metrics.get('payment_history'))}")
+    print(f"Delinquency: {_format_plain_value(metrics.get('delinquency'))}")
+    print(f"Negative records: {_format_plain_value(negative_records)}")
+    print(f"Recent activity: {_format_plain_value(recent_activity)}")
+
+    # 2. Module 3: Credit score
+    try:
+        score_result = recalculate_score(applicant, "Standard")
+    except Exception as exc:
+        print(f"Scoring failed: {exc}")
+        return
+
+    score = score_result["score"]
+    breakdown = score_result.get("score_breakdown", {})
+    cap_flags = score_result.get("cap_flags") or flag_score_caps(
+        metrics, score_result.get("raw_score", score)
+    )
+
+    print("\n--- Credit Score ---")
+    print(
+        f"Score: {score} "
+        f"(raw={_format_plain_value(score_result.get('raw_score'))}, "
+        f"profile={_format_plain_value(score_result.get('profile'))})"
+    )
+    if cap_flags:
+        print("Cap flags: " + "; ".join(_format_plain_value(f) for f in cap_flags))
+    if breakdown:
+        factors = rank_score_factors(breakdown)
+        print(generate_score_summary(score, factors))
+
+    # 3. Module 4: Risk category & lending decision
+    try:
+        risk_category = classify_risk_category(score, metrics)
+    except Exception as exc:
+        print(f"Risk classification failed: {exc}")
+        return
+
+    validation_errors = validate_application(score, loan_request)
+    manual_review = requires_manual_review(score, risk_category, metrics, loan_request)
+
+    print("\n--- Risk & Decision ---")
+    print(f"Risk category: {risk_category}")
+    if validation_errors:
+        print("Loan request validation errors: " + "; ".join(validation_errors))
+
+    existing_commitments = (
+        float(applicant.housing_payment or 0.0)
+        + float(applicant.loan_payments or 0.0)
+        + float(applicant.card_min_payment or 0.0)
+    )
+    monthly_income = float(applicant.monthly_income or 0.0)
+    dti_val = metrics.get("dti")
+
+    if monthly_income > 0 and isinstance(dti_val, (int, float)):
+        max_loan = calculate_max_loan_amount(risk_category, monthly_income, float(dti_val))
+        rate = recommend_interest_rate(
+            risk_category, loan_request["amount"], loan_request["term_months"]
+        )
+        monthly_repayment = loan_request["amount"] / loan_request["term_months"]
+        affordability = assess_repayment_affordability(
+            monthly_repayment, monthly_income, existing_commitments
+        )
+        suitability = assess_loan_request_suitability(
+            loan_request["amount"], max_loan, affordability
+        )
+        decision = make_lending_decision(
+            risk_category, affordability, suitability, manual_review
+        )
+
+        reasons = list(manual_review[1])
+        if not reasons:
+            reasons = [
+                affordability["reason"],
+                suitability["reason"],
+            ]
+        loan_terms = {
+            "amount": min(loan_request["amount"], max_loan) if max_loan > 0 else loan_request["amount"],
+            "interest_rate": rate,
+            "term_months": loan_request["term_months"],
+        }
+        try:
+            summary = generate_decision_summary(decision, loan_terms, reasons)
+            print(summary)
+        except ValueError:
+            print(f"Decision: {decision}")
+            print(f"Max loan: £{max_loan:.2f} | Indicative rate: {rate:.2f}%")
+            print(f"Affordability: {_format_plain_value(affordability)}")
+            print(f"Suitability: {_format_plain_value(suitability)}")
+            print(f"Manual review: {_format_plain_value(manual_review)}")
+    else:
+        print("Decision skipped: missing valid monthly_income or DTI for affordability check.")
 
 
 def run_ingestion_menu(
@@ -161,6 +420,7 @@ def run_ingestion_menu(
         print("1. Add applicant")
         print("2. List applicants")
         print("3. Find applicant by ID")
+        print("4. Assess applicant")
         print("0. Exit")
 
         try:
@@ -180,6 +440,9 @@ def run_ingestion_menu(
             invalid_choices = 0
         elif choice == "3":
             _handle_find_applicant(file_path)
+            invalid_choices = 0
+        elif choice == "4":
+            _handle_assess_applicant(file_path)
             invalid_choices = 0
         else:
             invalid_choices += 1

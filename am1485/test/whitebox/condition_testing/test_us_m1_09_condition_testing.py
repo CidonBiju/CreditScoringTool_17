@@ -24,7 +24,7 @@ class TestUSM109ConditionTesting(unittest.TestCase):
             inputs = [
                 "1",
                 "Cara Lee", "APP-3001", "28",
-                "3000", "", "800", "0", "800", "0", "4000", "500", "30", "done",
+                "3000", "", "800", "0", "800", "0", "4000", "500", "30", "done", "done",
                 "0",
             ]
             buf2 = io.StringIO()

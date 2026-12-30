@@ -26,7 +26,7 @@ class TestUSM103StatementBranch(unittest.TestCase):
             "bad-date", "2021-02-30", "2021-02-15",  # opened
             "2020-01-01", "2022-05-01",              # closed
             "",                     # status -> closed (inferred)
-            "done",
+            "done", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()
