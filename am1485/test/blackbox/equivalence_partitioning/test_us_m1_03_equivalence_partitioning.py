@@ -19,7 +19,7 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
             "10000",        # credit_limit
             "1200.75",      # current_balance
             "60",           # card_min_payment
-            "DONE",
+            "DONE", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()
@@ -33,6 +33,9 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
                 "loan_payments": 120.0,
                 "monthly_expenses": 1450.25,
                 "total_debt": 4000.0,
+                "payment_records": [],
+                "public_records": [],
+                "searches": [],
                 "credit_limit": 10000.0,
                 "current_balance": 1200.75,
                 "card_balance": 1200.75,
@@ -61,7 +64,7 @@ class TestUSM103EquivalencePartitioning(unittest.TestCase):
             "2020-11-01",   # opened
             "none",         # closed
             "",             # status -> open
-            "done",
+            "done", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()

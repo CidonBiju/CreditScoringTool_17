@@ -9,7 +9,7 @@ class TestUSM103LoopTesting(unittest.TestCase):
 
     def test_zero_accounts_and_multiple_accounts_loop_iterations(self) -> None:
         zero_acc_inputs = [
-            "2000", "", "800", "0", "800", "0", "3000", "100", "25", "done"
+            "2000", "", "800", "0", "800", "0", "3000", "100", "25", "done", "done"
         ]
         with patch("builtins.input", side_effect=zero_acc_inputs), patch("builtins.print"):
             data_zero = input_financial_data()
@@ -19,7 +19,7 @@ class TestUSM103LoopTesting(unittest.TestCase):
             "4500", "", "1200", "300", "1500", "2000", "12000", "2000", "100",
             "Card A", "", "7000", "1200", "2019-06-01", "none", "",
             "Card B", "credit_card", "5000", "800", "2020-11-01", "2023-03-15", "closed",
-            "done",
+            "done", "done", "done",
         ]
         with patch("builtins.input", side_effect=multi_acc_inputs), patch("builtins.print"):
             data_multi = input_financial_data()

@@ -19,7 +19,7 @@ class TestUSM103BoundaryValue(unittest.TestCase):
             "0",        # credit_limit
             "0",        # current_balance
             "0",        # card_min_payment
-            "done",
+            "done", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()
@@ -48,7 +48,7 @@ class TestUSM103BoundaryValue(unittest.TestCase):
             "5000",                              # credit_limit
             "250",                               # current_balance
             "25",                                # card_min_payment
-            "done",
+            "done", "done",
         ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()

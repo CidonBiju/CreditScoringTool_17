@@ -23,7 +23,7 @@ class TestUSM103RandomBased(unittest.TestCase):
                 str(vals[5]),  # credit_limit
                 str(vals[6]),  # current_balance
                 str(vals[7]),  # card_min_payment
-                "done",
+                "done", "done",
             ]
             with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
                 data = input_financial_data()

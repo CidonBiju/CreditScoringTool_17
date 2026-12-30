@@ -12,8 +12,24 @@ from typing import Optional
 from ingestion.credit_applicant import CreditApplicant
 
 ALLOWED_INCOME_TYPES = ("salaried", "contract", "self_employed")
-ALLOWED_ACCOUNT_TYPES = ("credit_card", "loan", "mortgage", "current")
+ALLOWED_ACCOUNT_TYPES = (
+    "credit_card",
+    "store_card",
+    "overdraft",
+    "loan",
+    "mortgage",
+    "current",
+)
 ALLOWED_ACCOUNT_STATUSES = ("open", "closed")
+ALLOWED_PAYMENT_STATUSES = (
+    "ON_TIME",
+    "NO_PAYMENT_DUE",
+    "LATE_30",
+    "LATE_60",
+    "LATE_90",
+    "MISSED",
+    "DEFAULT",
+)
 
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
@@ -229,8 +245,28 @@ def _prompt_choice(
     raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
 
 
+def _prompt_payment_records(max_records: int = 24) -> list[str]:
+    """Collect payment statuses newest month first until 'done' or blank."""
+    records: list[str] = []
+    allowed_set = set(ALLOWED_PAYMENT_STATUSES)
+    print(
+        "Enter payment statuses newest month first "
+        f"({', '.join(ALLOWED_PAYMENT_STATUSES)}); press Enter or type 'done' to finish."
+    )
+    while len(records) < max_records:
+        raw = input(f"Payment #{len(records) + 1} status (or 'done'): ")
+        cleaned = raw.strip().upper() if isinstance(raw, str) else ""
+        if not cleaned or cleaned == "DONE":
+            break
+        if cleaned in allowed_set:
+            records.append(cleaned)
+        else:
+            print(f"Invalid status '{cleaned}'. Allowed: {', '.join(ALLOWED_PAYMENT_STATUSES)}.")
+    return records
+
+
 def input_financial_data() -> dict:
-    """US-M1-03: Collect debts, incomes, credit limits and accounts in a text loop.
+    """US-M1-03: Collect debts, incomes, credit limits, accounts and payment history.
 
     Converts typed text to numbers in real time and re-prompts on
     conversion errors until the user finishes.
@@ -266,7 +302,7 @@ def input_financial_data() -> dict:
 
         acc_index = len(accounts) + 1
         acc_type = _prompt_choice(
-            f"Enter account type for {label} (credit_card/loan/mortgage/current, default credit_card): ",
+            f"Enter account type for {label} (credit_card/store_card/overdraft/loan/mortgage/current, default credit_card): ",
             ALLOWED_ACCOUNT_TYPES,
             default="credit_card",
         )
@@ -300,6 +336,8 @@ def input_financial_data() -> dict:
             }
         )
 
+    payment_records = _prompt_payment_records()
+
     return {
         "monthly_income": monthly_income,
         "income_type": income_type,
@@ -312,6 +350,9 @@ def input_financial_data() -> dict:
         "card_balance": current_balance,
         "card_min_payment": card_min_payment,
         "accounts": accounts,
+        "payment_records": payment_records,
+        "public_records": [],
+        "searches": [],
     }
 
 
@@ -325,7 +366,9 @@ def _parse_iso_date_strict(value: object) -> date | None:
         return None
 
 
-def _validate_non_negative_number(value: object, max_val: float, label: str, errors: list[str]) -> None:
+def _validate_non_negative_number(
+    value: object, max_val: float, label: str, errors: list[str]
+) -> None:
     if isinstance(value, bool):
         errors.append(f"'{label}' must be a number.")
         return
@@ -402,6 +445,20 @@ def validate_financial_data(financial_data: dict) -> list:
         if not isinstance(inc_type, str) or inc_type.strip().lower() not in ALLOWED_INCOME_TYPES:
             errors.append("'income_type' must be salaried, contract, or self_employed.")
 
+    if "payment_records" in financial_data:
+        pay_recs = financial_data["payment_records"]
+        if not isinstance(pay_recs, list):
+            errors.append("'payment_records' must be a list.")
+        else:
+            for idx, status in enumerate(pay_recs, start=1):
+                if (
+                    not isinstance(status, str)
+                    or status.strip().upper() not in ALLOWED_PAYMENT_STATUSES
+                ):
+                    errors.append(
+                        f"Payment record {idx} must be one of: {', '.join(ALLOWED_PAYMENT_STATUSES)}."
+                    )
+
     # Validate accounts list including hrm22's opened/closed ISO date contract
     if "accounts" not in financial_data:
         errors.append("Missing required field: 'accounts'.")
@@ -417,15 +474,22 @@ def validate_financial_data(financial_data: dict) -> list:
             if not isinstance(name, str) or not name.strip():
                 errors.append(f"Account {idx} must have a non-empty name.")
 
-            for acc_field, acc_max in (("credit_limit", 10_000_000.0), ("current_balance", 10_000_000.0)):
+            for acc_field, acc_max in (
+                ("credit_limit", 10_000_000.0),
+                ("current_balance", 10_000_000.0),
+            ):
                 if acc_field not in account:
                     errors.append(f"Account {idx} is missing '{acc_field}'.")
                     continue
-                _validate_non_negative_number(account[acc_field], acc_max, f"Account {idx} '{acc_field}'", errors)
+                _validate_non_negative_number(
+                    account[acc_field], acc_max, f"Account {idx} '{acc_field}'", errors
+                )
 
             for alias_field, alias_max in (("balance", 10_000_000.0), ("limit", 10_000_000.0)):
                 if alias_field in account:
-                    _validate_non_negative_number(account[alias_field], alias_max, f"Account {idx} '{alias_field}'", errors)
+                    _validate_non_negative_number(
+                        account[alias_field], alias_max, f"Account {idx} '{alias_field}'", errors
+                    )
 
             if "type" in account and (
                 not isinstance(account["type"], str) or not account["type"].strip()
@@ -434,7 +498,10 @@ def validate_financial_data(financial_data: dict) -> list:
 
             if "status" in account:
                 status_val = account["status"]
-                if not isinstance(status_val, str) or status_val.strip().lower() not in ALLOWED_ACCOUNT_STATUSES:
+                if (
+                    not isinstance(status_val, str)
+                    or status_val.strip().lower() not in ALLOWED_ACCOUNT_STATUSES
+                ):
                     errors.append(f"Account {idx} 'status' must be 'open' or 'closed'.")
 
             if "opened" not in account:
@@ -452,6 +519,8 @@ def validate_financial_data(financial_data: dict) -> list:
                 if closed_parsed is None:
                     errors.append(f"Account {idx} 'closed' must be YYYY-MM-DD or None.")
                 elif opened_parsed is not None and closed_parsed < opened_parsed:
-                    errors.append(f"Account {idx} 'closed' date cannot be earlier than 'opened' date.")
+                    errors.append(
+                        f"Account {idx} 'closed' date cannot be earlier than 'opened' date."
+                    )
 
     return errors

@@ -67,7 +67,7 @@ class TestUSM103ConcolicTesting(unittest.TestCase):
 
     def test_input_financial_data_blank_account_flip_to_done(self) -> None:
         """Seed blank account label (PC_1) -> flip to 'done' (PC_2)."""
-        prompts = _financial_inputs(accounts=["   ", "done"])
+        prompts = _financial_inputs(accounts=["   ", "done", "done"])
         with patch("builtins.input", side_effect=prompts):
             data = input_financial_data()
         self.assertEqual(data["monthly_income"], 3000.0)
