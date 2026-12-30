@@ -82,6 +82,7 @@ Error: Name must be at least 2 characters long.
 Error: Applicant ID must be between 4 and 15 characters.
 Error: Applicant must be at least 18 years old.
 Account name cannot be blank. Type 'done' to finish.
+Enter payment statuses newest month first (ON_TIME, NO_PAYMENT_DUE, LATE_30, LATE_60, LATE_90, MISSED, DEFAULT); press Enter or type 'done' to finish.
 Amount must be a finite non-negative number.
 Try again (attempt 1 of 3).
 Amount must be a finite non-negative number.
@@ -93,6 +94,7 @@ Try again (attempt 1 of 2).
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 
 Exiting menu.
@@ -101,6 +103,7 @@ Exiting menu.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Invalid option '9'.
 
@@ -108,6 +111,7 @@ Invalid option '9'.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Invalid option '9'.
 
@@ -115,6 +119,7 @@ Invalid option '9'.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Invalid option '9'.
 Too many invalid choices; returning.
@@ -123,6 +128,7 @@ Too many invalid choices; returning.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Invalid option '9'.
 
@@ -130,6 +136,7 @@ Invalid option '9'.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Invalid option '9'.
 
@@ -137,6 +144,7 @@ Invalid option '9'.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 No saved applicants found.
 
@@ -144,5 +152,6 @@ No saved applicants found.
 1. Add applicant
 2. List applicants
 3. Find applicant by ID
+4. Assess applicant
 0. Exit
 Goodbye.
