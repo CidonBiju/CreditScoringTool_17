@@ -6,6 +6,7 @@ Owner: Ashvin. User stories US-M1-01 to US-M1-04.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal, InvalidOperation
 import math
 import re
 from typing import Optional
@@ -285,7 +286,7 @@ def input_financial_data() -> dict:
     monthly_expenses = _prompt_amount("Enter monthly expenses (£): ")
     total_debt = _prompt_amount("Enter total existing debt (£): ")
     credit_limit = _prompt_amount("Enter total credit limit (£): ")
-    current_balance = _prompt_amount("Enter current credit balance (£): ")
+    current_balance = _prompt_amount("Enter total balance of open credit cards (£): ")
     card_min_payment = _prompt_amount("Enter minimum credit card payment (£): ")
 
     accounts: list[dict] = []
@@ -379,6 +380,31 @@ def _validate_non_negative_number(
         return
     if not math.isfinite(num) or num < 0 or num > max_val:
         errors.append(f"'{label}' must be between 0 and {max_val:.2f}.")
+
+
+def check_card_total(total: float, accounts: list[dict]) -> None:
+    """Use the open credit cards counted by the payoff simulation, in pennies."""
+    combined = Decimal(0)
+    try:
+        reported = Decimal(str(total))
+        if not reported.is_finite() or reported < 0:
+            raise ValueError("Invalid total card balance.")
+        if reported and not accounts:
+            raise ValueError("Missing card details. Add matching open cards before assessment.")
+        for account in accounts:
+            kind = str(account.get("type", "")).strip().lower()
+            default = "closed" if account.get("closed") else "open"
+            status = str(account.get("status") or default).strip().lower()
+            if kind != "credit_card" or status != "open":
+                continue
+            balance = Decimal(str(account.get("balance", account.get("current_balance"))))
+            if not balance.is_finite() or balance < 0:
+                raise ValueError("Invalid open credit card balance.")
+            combined += balance
+        if round(reported, 2) != round(combined, 2):
+            raise ValueError("The total card balance must match the open credit cards.")
+    except InvalidOperation as exc:
+        raise ValueError("Invalid total card balance.") from exc
 
 
 def validate_financial_data(financial_data: dict) -> list:
@@ -522,5 +548,12 @@ def validate_financial_data(financial_data: dict) -> list:
                     errors.append(
                         f"Account {idx} 'closed' date cannot be earlier than 'opened' date."
                     )
+
+    # Older untyped payloads provide only a general credit balance.
+    if not errors and "card_balance" in financial_data and financial_data["accounts"]:
+        try:
+            check_card_total(financial_data["card_balance"], financial_data["accounts"])
+        except ValueError as exc:
+            errors.append(str(exc))
 
     return errors

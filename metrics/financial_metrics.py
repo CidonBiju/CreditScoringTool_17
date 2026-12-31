@@ -21,6 +21,14 @@ def _months_between(start: date, end: date) -> int:
 # Sprint 1
 # ---------------------------------------------------------------------------
 
+def monthly_debt_payments(housing_payment: float, loan_payments: float,
+                          card_balance: float, card_min_payment: float) -> float:
+    """Existing payments shared by DTI and repayment affordability."""
+    if card_balance > 0 and card_min_payment == 0:
+        card_min_payment = card_balance * 0.03
+    return housing_payment + loan_payments + min(card_min_payment, card_balance)
+
+
 def calculate_dti(monthly_income: float, income_type: str,
                   housing_payment: float, loan_payments: float,
                   card_balance: float, card_min_payment: float) -> float:
@@ -43,12 +51,7 @@ def calculate_dti(monthly_income: float, income_type: str,
     else:
         adjusted_income = monthly_income
 
-    if card_balance > 0 and card_min_payment == 0:
-        card_min_payment = card_balance * 0.03
-    if card_min_payment > card_balance:
-        card_min_payment = card_balance
-
-    total_debt = housing_payment + loan_payments + card_min_payment
+    total_debt = monthly_debt_payments(housing_payment, loan_payments, card_balance, card_min_payment)
     if total_debt == 0:
         return 0.0
 

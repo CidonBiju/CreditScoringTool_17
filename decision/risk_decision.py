@@ -5,7 +5,7 @@ Owner: Cidon. User stories US-M4-01 to US-M4-09.
 Turns the final credit score and metrics into a lending decision.
 """
 
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 
 def classify_risk_category(credit_score: int,
@@ -244,6 +244,24 @@ def recommend_interest_rate(risk_category: str, loan_amount: float,
         basis_points += 75
 
     return basis_points / 100
+
+
+def calculate_monthly_repayment(amount: float, annual_rate: float, term_months: int) -> float:
+    """Equal end-of-month payments at a fixed nominal annual percentage rate."""
+    if type(amount) not in (int, float) or not 0.01 <= amount < float("inf"):
+        raise ValueError("Loan amount must be finite and at least one penny.")
+    if type(annual_rate) not in (int, float) or not 0 <= annual_rate < float("inf"):
+        raise ValueError("Annual interest rate must be finite and non-negative.")
+    if type(term_months) is not int or term_months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
+
+    principal = Decimal(str(amount))
+    rate = Decimal(str(annual_rate)) / 1200
+    if 1 + rate == 1:  # Zero or too small to affect the payment at this precision.
+        payment = principal / term_months
+    else:
+        payment = principal * rate / (1 - (1 + rate) ** -term_months)
+    return float(max(Decimal("0.01"), payment.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
 
 
 def assess_repayment_affordability(monthly_repayment: float,

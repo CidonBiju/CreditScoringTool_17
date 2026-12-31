@@ -6,10 +6,13 @@ Owner: Ashvin. User story US-M1-09.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal, InvalidOperation
+from math import ulp
 from pathlib import Path
 from typing import Optional, Union
 
 from ingestion.applicant_input import (
+    check_card_total,
     create_applicant_profile,
     input_financial_data,
     validate_financial_data,
@@ -157,6 +160,8 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
         print("Error: could not save applicant record.")
         return None
 
+    if applicant.card_balance > 0 and not applicant.accounts:
+        print("Warning: missing card details. Matching open cards are required before assessment.")
     print(f"Saved applicant {applicant.applicant_id}.")
     return applicant
 
@@ -215,21 +220,55 @@ def _prompt_optional_loan_request() -> dict:
     raw_amount = input("Requested loan amount (£, default 5000): ").strip()
     raw_term = input("Loan term in months (default 24): ").strip()
 
+    if "_" in raw_amount or "_" in raw_term:
+        raise ValueError("Use digits without underscores for amounts and terms.")
     try:
-        amount = float(raw_amount) if raw_amount else 5000.0
-    except ValueError:
-        amount = 5000.0
+        entered = Decimal(raw_amount or "5000")
+        if not entered.is_finite() or entered < Decimal("0.01") or entered != round(entered, 2):
+            raise ValueError("Enter a positive loan amount in whole pennies.")
+        amount = float(entered)
+        # Downstream decisions use floats. Adjacent pennies must stay distinct.
+        if Decimal(str(amount)) != entered or ulp(amount) > 0.01:
+            raise ValueError("Loan amount cannot be represented accurately.")
+    except InvalidOperation as exc:
+        raise ValueError("Enter a valid loan amount.") from exc
 
     try:
-        term_months = int(raw_term) if raw_term else 24
-    except ValueError:
-        term_months = 24
+        term_months = int(raw_term or "24")
+    except ValueError as exc:
+        raise ValueError("Enter a whole number of months.") from exc
+    if term_months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
 
     return {
         "amount": amount,
         "term_months": term_months,
         "purpose": "personal_loan",
     }
+
+
+def _record_monthly_score(applicant: CreditApplicant, score: int, today: date,
+                          file_path: Union[str, Path]) -> None:
+    """Append a revision only when the current month's final score changes."""
+    from scoring.credit_scoring import format_score_history
+
+    month = today.strftime("%Y-%m")
+    entries = applicant.score_history
+    try:
+        # Use the chart's validation rules for dates, ordering and score bounds.
+        format_score_history(entries)
+    except ValueError:
+        print("Warning: could not save score history because an entry is malformed.")
+        return
+    history = [{"month": month, "score": score}]
+    history.extend(row for row in entries if row["month"] != month)
+    if history == entries:
+        return
+
+    applicant.score_history = history
+    if not save_applicant_record(serialize_applicant(applicant), file_path):
+        applicant.score_history = entries
+        print("Warning: could not save score history.")
 
 
 def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
@@ -247,10 +286,23 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         print(f"Applicant '{query}' not found.")
         return
 
-    loan_request = _prompt_optional_loan_request()
+    try:
+        check_card_total(applicant.card_balance, applicant.accounts)
+    except ValueError as exc:
+        print(f"Financial validation failed: {exc}")
+        return
+
+    try:
+        loan_request = _prompt_optional_loan_request()
+    except ValueError as exc:
+        print(f"Loan request validation errors: {exc}")
+        return
+    except (EOFError, KeyboardInterrupt):
+        print("Assessment cancelled.")
+        return
     today = date.today()
 
-    from metrics.financial_metrics import build_metrics_profile
+    from metrics.financial_metrics import build_metrics_profile, monthly_debt_payments
     from scoring.credit_scoring import (
         flag_score_caps,
         generate_score_summary,
@@ -261,6 +313,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         assess_loan_request_suitability,
         assess_repayment_affordability,
         calculate_max_loan_amount,
+        calculate_monthly_repayment,
         classify_risk_category,
         generate_decision_summary,
         make_lending_decision,
@@ -353,17 +406,16 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         return
 
     validation_errors = validate_application(score, loan_request)
+    if validation_errors:
+        print("Loan request validation errors: " + "; ".join(validation_errors))
+        return
     manual_review = requires_manual_review(score, risk_category, metrics, loan_request)
 
     print("\n--- Risk & Decision ---")
     print(f"Risk category: {risk_category}")
-    if validation_errors:
-        print("Loan request validation errors: " + "; ".join(validation_errors))
-
-    existing_commitments = (
-        float(applicant.housing_payment or 0.0)
-        + float(applicant.loan_payments or 0.0)
-        + float(applicant.card_min_payment or 0.0)
+    existing_commitments = monthly_debt_payments(
+        applicant.housing_payment, applicant.loan_payments,
+        applicant.card_balance, applicant.card_min_payment,
     )
     monthly_income = float(applicant.monthly_income or 0.0)
     dti_val = metrics.get("dti")
@@ -373,7 +425,9 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         rate = recommend_interest_rate(
             risk_category, loan_request["amount"], loan_request["term_months"]
         )
-        monthly_repayment = loan_request["amount"] / loan_request["term_months"]
+        monthly_repayment = calculate_monthly_repayment(
+            loan_request["amount"], rate, loan_request["term_months"]
+        )
         affordability = assess_repayment_affordability(
             monthly_repayment, monthly_income, existing_commitments
         )
@@ -397,7 +451,11 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         }
         try:
             summary = generate_decision_summary(decision, loan_terms, reasons)
+            if score_result["profile"] == "Conservative":
+                _record_monthly_score(applicant, score, today, file_path)
             print(summary)
+            if decision == "APPROVE":
+                print(f"Monthly repayment: GBP {monthly_repayment:,.2f}")
         except ValueError:
             print(f"Decision: {decision}")
             print(f"Max loan: £{max_loan:.2f} | Indicative rate: {rate:.2f}%")
