@@ -24,7 +24,7 @@ from ingestion.applicant_storage import (
     save_applicant_record,
     serialize_applicant,
 )
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, check_account_details
 
 
 def _format_plain_value(value: object, empty_text: str = "none") -> str:
@@ -95,6 +95,7 @@ def _map_accounts_to_model(raw_accounts: list[dict]) -> list[dict]:
         mapped.append(
             {
                 "id": acc_id,
+                "name": acc.get("name", ""),
                 "type": acc_type,
                 "balance": acc.get("balance", acc.get("current_balance", 0.0)),
                 "limit": acc.get("limit", acc.get("credit_limit", 0.0)),
@@ -121,12 +122,30 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
         print(f"Applicant entry cancelled: {exc}")
         return None
 
+    return _save_finances(applicant, financial_data, file_path)
+
+
+def _handle_update_applicant(file_path: Union[str, Path]) -> None:
+    """Append a corrected financial revision, preserving identity and history."""
+    applicant = _handle_find_applicant(file_path)
+    if applicant is None:
+        return
+    print("Re-enter all finances and accounts. Leave payment history empty to keep existing payments.")
+    data = input_financial_data()
+    _save_finances(applicant, data, file_path, editing=True)
+
+
+def _save_finances(applicant: CreditApplicant, financial_data: dict,
+                   file_path: Union[str, Path], *, editing: bool = False) -> Optional[CreditApplicant]:
     errors = validate_financial_data(financial_data)
     if errors:
         print("Financial validation failed: " + "; ".join(errors))
         return None
 
     applicant.monthly_income = float(financial_data.get("monthly_income", 0.0))
+    for field in ("monthly_expenses", "total_debt", "credit_limit"):
+        value = financial_data.get(field)
+        setattr(applicant, field, float(value) if value is not None else None)
     income_type_val = financial_data.get("income_type", "salaried")
     applicant.income_type = (
         income_type_val.strip().lower()
@@ -141,14 +160,20 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
     applicant.card_min_payment = float(financial_data.get("card_min_payment", 0.0))
     if isinstance(financial_data.get("accounts"), list):
         applicant.accounts = _map_accounts_to_model(financial_data["accounts"])
-    if isinstance(financial_data.get("payment_records"), list):
+    if financial_data.get("payment_records"):
         applicant.payment_records = [
             str(item).strip().upper() for item in financial_data["payment_records"]
         ]
-    if isinstance(financial_data.get("public_records"), list):
-        applicant.public_records = list(financial_data["public_records"])
-    if isinstance(financial_data.get("searches"), list):
-        applicant.searches = list(financial_data["searches"])
+    if editing:
+        print(f"New details for {applicant.applicant_id}: income £{applicant.monthly_income:.2f}, "
+              f"living expenses £{applicant.monthly_expenses:.2f}, {len(applicant.accounts)} accounts, "
+              f"{len(applicant.payment_records)} payments.")
+        if input("Save these changes? (yes/no): ").strip().lower() not in ("y", "yes"):
+            print("Update cancelled.")
+            return None
+    else:
+        applicant.public_records = list(financial_data.get("public_records", []))
+        applicant.searches = list(financial_data.get("searches", []))
 
     try:
         serialized = serialize_applicant(applicant)
@@ -162,7 +187,10 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
 
     if applicant.card_balance > 0 and not applicant.accounts:
         print("Warning: missing card details. Matching open cards are required before assessment.")
-    print(f"Saved applicant {applicant.applicant_id}.")
+    action = "Updated" if editing else "Saved"
+    print(f"{action} applicant {applicant.applicant_id}.")
+    if not applicant.accounts or not applicant.payment_records:
+        print("Use option 5 to complete missing accounts or payment history before assessment.")
     return applicant
 
 
@@ -202,11 +230,16 @@ def _handle_find_applicant(file_path: Union[str, Path]) -> Optional[CreditApplic
                 f"card_min=£{app.card_min_payment:.2f}, accounts={len(accounts)}, "
                 f"payments={payments})"
             )
+            for label, amount in (("Living expenses", app.monthly_expenses),
+                                  ("Total outstanding debt", app.total_debt),
+                                  ("Revolving credit limit", app.credit_limit)):
+                print(label, "not recorded" if amount is None else f"£{amount:.2f}")
             for acc in accounts:
                 if isinstance(acc, dict):
                     print(
                         f"  - {acc.get('id', 'ACC')}: {acc.get('type', 'account')} | "
-                        f"bal=£{acc.get('balance', 0)} | lim=£{acc.get('limit', 0)} | "
+                        f"name={acc.get('name', '')} | bal=£{acc.get('balance', 0)} | "
+                        f"lim=£{acc.get('limit', 0)} | "
                         f"status={acc.get('status', 'unknown')} | "
                         f"opened={acc.get('opened')} | closed={acc.get('closed')}"
                     )
@@ -288,8 +321,11 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
 
     try:
         check_card_total(applicant.card_balance, applicant.accounts)
+        check_account_details(applicant.accounts, date.today(), applicant.credit_limit)
+        if applicant.monthly_expenses is None:
+            raise ValueError("Living expenses are missing or invalid.")
     except ValueError as exc:
-        print(f"Financial validation failed: {exc}")
+        print(f"Financial validation failed: {exc} Use option 5 to update this record.")
         return
 
     try:
@@ -311,7 +347,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
     )
     from decision.risk_decision import (
         assess_loan_request_suitability,
-        assess_repayment_affordability,
+        assess_monthly_budget,
         calculate_max_loan_amount,
         calculate_monthly_repayment,
         classify_risk_category,
@@ -377,7 +413,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
     try:
         score_result = recalculate_score(applicant, "Standard")
     except Exception as exc:
-        print(f"Scoring failed: {exc}")
+        print(f"Scoring failed: {exc}. Use option 5 to update this record.")
         return
 
     score = score_result["score"]
@@ -428,8 +464,8 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         monthly_repayment = calculate_monthly_repayment(
             loan_request["amount"], rate, loan_request["term_months"]
         )
-        affordability = assess_repayment_affordability(
-            monthly_repayment, monthly_income, existing_commitments
+        affordability = assess_monthly_budget(
+            monthly_repayment, monthly_income, existing_commitments, applicant.monthly_expenses
         )
         suitability = assess_loan_request_suitability(
             loan_request["amount"], max_loan, affordability
@@ -479,6 +515,7 @@ def run_ingestion_menu(
         print("2. List applicants")
         print("3. Find applicant by ID")
         print("4. Assess applicant")
+        print("5. Update financial details and accounts")
         print("0. Exit")
 
         try:
@@ -490,24 +527,29 @@ def run_ingestion_menu(
         if choice in ("0", "q", "quit", "exit"):
             print("Goodbye.")
             break
-        if choice == "1":
-            _handle_add_applicant(file_path)
-            invalid_choices = 0
-        elif choice == "2":
-            _handle_list_applicants(file_path)
-            invalid_choices = 0
-        elif choice == "3":
-            _handle_find_applicant(file_path)
-            invalid_choices = 0
-        elif choice == "4":
-            _handle_assess_applicant(file_path)
-            invalid_choices = 0
-        else:
-            invalid_choices += 1
-            print(f"Invalid option '{choice}'.")
-            if invalid_choices >= max_invalid_choices:
-                print("Too many invalid choices; returning.")
-                break
+        try:
+            if choice == "1":
+                _handle_add_applicant(file_path)
+            elif choice == "2":
+                _handle_list_applicants(file_path)
+            elif choice == "3":
+                _handle_find_applicant(file_path)
+            elif choice == "4":
+                _handle_assess_applicant(file_path)
+            elif choice == "5":
+                _handle_update_applicant(file_path)
+            else:
+                invalid_choices += 1
+                print(f"Invalid option '{choice}'.")
+                if invalid_choices >= max_invalid_choices:
+                    print("Too many invalid choices; returning.")
+                    break
+                continue
+        except (EOFError, KeyboardInterrupt):
+            print("Operation cancelled.")
+        except ValueError as exc:
+            print(f"Operation cancelled: {exc}")
+        invalid_choices = 0
 
 
 def run_main_menu(

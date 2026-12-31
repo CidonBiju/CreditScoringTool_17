@@ -67,5 +67,10 @@ class PayoffIntegration(unittest.TestCase):
                                 ("OLD", "open credit card"), ("BAD", "credit limit")):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
                     simulate_card_payoff(people[0], key)
+            # A different card with debt and no limit also invalidates the baseline (#100).
+            with self.assertRaisesRegex(ValueError, "utilisation"):
+                simulate_card_payoff(people[0], "OPEN")
+            self.assertEqual(path.read_bytes(), original)
+            people[0].accounts[1]["limit"] = 500
             self.assertEqual(simulate_card_payoff(people[0], "OPEN")["change"], 0)
             self.assertEqual(path.read_bytes(), original)

@@ -381,6 +381,12 @@ def recalculate_score(applicant: CreditApplicant,
     elif profile_name not in ("Conservative", "High Risk"):
         raise ValueError("Unknown weighting profile")
 
+    # A partial metrics report is useful to the menu, but a malformed account
+    # container cannot be a scoring input.
+    if not isinstance(applicant.accounts, list) or any(
+            not isinstance(account, dict) for account in applicant.accounts):
+        raise ValueError("Malformed applicant data")
+
     try:
         metrics = build_metrics_profile(applicant, date.today())
     except (AttributeError, TypeError, OverflowError) as error:

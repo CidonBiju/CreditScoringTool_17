@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 import math
 import re
 from typing import Optional
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, check_account_details
 
 ALLOWED_INCOME_TYPES = ("salaried", "contract", "self_employed")
 ALLOWED_ACCOUNT_TYPES = (
@@ -283,9 +283,9 @@ def input_financial_data() -> dict:
     )
     housing_payment = _prompt_amount("Enter monthly housing payment (£): ")
     loan_payments = _prompt_amount("Enter monthly loan payments (£): ")
-    monthly_expenses = _prompt_amount("Enter monthly expenses (£): ")
+    monthly_expenses = _prompt_amount("Enter monthly living expenses excluding housing, loans and card payments (£): ")
     total_debt = _prompt_amount("Enter total existing debt (£): ")
-    credit_limit = _prompt_amount("Enter total credit limit (£): ")
+    credit_limit = _prompt_amount("Enter total limit of open credit cards, store cards and overdrafts (£): ")
     current_balance = _prompt_amount("Enter total balance of open credit cards (£): ")
     card_min_payment = _prompt_amount("Enter minimum credit card payment (£): ")
 
@@ -553,6 +553,7 @@ def validate_financial_data(financial_data: dict) -> list:
     if not errors and "card_balance" in financial_data and financial_data["accounts"]:
         try:
             check_card_total(financial_data["card_balance"], financial_data["accounts"])
+            check_account_details(financial_data["accounts"], date.today(), financial_data["credit_limit"])
         except ValueError as exc:
             errors.append(str(exc))
 
