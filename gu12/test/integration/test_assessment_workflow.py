@@ -1,4 +1,4 @@
-"""Cross-module regressions for #92–#96 using disposable applicant files."""
+"""Cross-module regressions for #92–#96 and #98 using disposable applicant files."""
 
 import io
 import unittest
@@ -13,7 +13,7 @@ from ingestion.applicant_storage import (
     load_applicant_records, parse_applicant_records, save_applicant_record, serialize_applicant,
 )
 from ingestion.menu import run_main_menu
-from metrics.financial_metrics import build_metrics_profile
+from metrics.financial_metrics import build_metrics_profile, monthly_debt_payments
 from scoring.credit_scoring import (
     check_score_drop_alert, compare_with_age_bracket, format_score_history, simulate_card_payoff,
 )
@@ -76,6 +76,24 @@ class AssessmentWorkflow(unittest.TestCase):
         self.save(prime())
         # Principal alone gives £875. At 5.5% the payment is £926.01.
         self.assertIn("Decision: REJECT", self.assess("21000", "24"))
+
+    def test_affordability_at_40_percent_is_independent_of_payment_split(self):
+        # Both splits plus the £30 card minimum leave £870.96 to reach 40% of £3,000.
+        # Over 24 months at 5.5%, these requests cost £870.95, £870.96 and £870.97.
+        requests = (("19751.27", "APPROVE"), ("19751.50", "REJECT"), ("19751.72", "REJECT"))
+        for housing, loans in ((251.01, 48.03), (251.00, 48.04)):
+            person = prime()
+            person.housing_payment = housing
+            person.loan_payments = loans
+            self.save(person)
+            for amount, expected in requests:
+                with self.subTest(housing=housing, loans=loans, amount=amount):
+                    self.assertIn(f"Decision: {expected}", self.assess(amount, "24"))
+
+    def test_estimated_card_minimum_keeps_decimal_precision(self):
+        self.assertEqual(monthly_debt_payments(0, 0, 11, 0), 0.33)
+        # The existing 3% estimate can include fractions of a penny.
+        self.assertEqual(monthly_debt_payments(0, 0, 11.11, 0), 0.3333)
 
     def test_card_fallback_and_ceiling_match_metrics(self):
         person = prime()

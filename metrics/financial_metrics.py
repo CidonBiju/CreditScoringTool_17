@@ -1,5 +1,6 @@
 
 from datetime import date
+from decimal import Decimal
 
 from ingestion.credit_applicant import CreditApplicant
 
@@ -24,9 +25,13 @@ def _months_between(start: date, end: date) -> int:
 def monthly_debt_payments(housing_payment: float, loan_payments: float,
                           card_balance: float, card_min_payment: float) -> float:
     """Existing payments shared by DTI and repayment affordability."""
-    if card_balance > 0 and card_min_payment == 0:
-        card_min_payment = card_balance * 0.03
-    return housing_payment + loan_payments + min(card_min_payment, card_balance)
+    # Sum in decimal so equivalent payment splits agree at the 40% boundary.
+    balance = Decimal(str(card_balance))
+    minimum = Decimal(str(card_min_payment))
+    if balance > 0 and minimum == 0:
+        minimum = balance * Decimal("0.03")
+    total = Decimal(str(housing_payment)) + Decimal(str(loan_payments)) + min(minimum, balance)
+    return float(total)
 
 
 def calculate_dti(monthly_income: float, income_type: str,
