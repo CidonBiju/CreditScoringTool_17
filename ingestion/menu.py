@@ -5,6 +5,7 @@ Owner: Ashvin. User story US-M1-09.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date
 from pathlib import Path
 from typing import Optional, Union
@@ -63,6 +64,50 @@ def _load_existing_applicants(file_path: Union[str, Path]) -> list[CreditApplica
     for message in skipped:
         print(f"Warning: {message}")
     return applicants
+
+
+def _find_applicant_by_id(
+    file_path: Union[str, Path],
+    prompt_text: str = "Enter applicant ID: ",
+) -> Optional[CreditApplicant]:
+    query = input(prompt_text).strip().upper()
+    if not query:
+        print("Applicant ID cannot be blank.")
+        return None
+
+    applicants = _load_existing_applicants(file_path)
+    match = next(
+        (app for app in applicants if app.applicant_id.strip().upper() == query),
+        None,
+    )
+    if match is None:
+        print(f"Applicant '{query}' not found.")
+        return None
+    return match
+
+
+def _prompt_scoring_profile() -> str:
+    """Prompt for scoring profile: Conservative (default/Standard) or High Risk."""
+    raw = input(
+        "Scoring profile [1=Conservative/Standard, 2=High Risk, Enter=Standard]: "
+    ).strip().lower()
+    if raw in ("", "1", "standard", "conservative"):
+        return "Standard"
+    if raw in ("2", "high risk", "high_risk", "highrisk"):
+        return "High Risk"
+    print(f"Unrecognised profile '{raw}'; defaulting to Standard.")
+    return "Standard"
+
+
+def _prompt_optional_float(prompt_text: str, current_value: float) -> float:
+    raw = input(f"{prompt_text} (current {current_value:.2f}, Enter to keep): ").strip()
+    if not raw:
+        return float(current_value)
+    try:
+        return float(raw)
+    except ValueError:
+        print(f"Invalid number '{raw}'; keeping {current_value:.2f}.")
+        return float(current_value)
 
 
 def _map_accounts_to_model(raw_accounts: list[dict]) -> list[dict]:
@@ -248,6 +293,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         return
 
     loan_request = _prompt_optional_loan_request()
+    profile_name = _prompt_scoring_profile()
     today = date.today()
 
     from metrics.financial_metrics import build_metrics_profile
@@ -322,7 +368,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
 
     # 2. Module 3: Credit score
     try:
-        score_result = recalculate_score(applicant, "Standard")
+        score_result = recalculate_score(applicant, profile_name)
     except Exception as exc:
         print(f"Scoring failed: {exc}")
         return
@@ -408,6 +454,183 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         print("Decision skipped: missing valid monthly_income or DTI for affordability check.")
 
 
+def _handle_simulate_card_payoff(file_path: Union[str, Path]) -> None:
+    """Option 5: Simulate paying off an open credit card without saving changes."""
+    applicant = _find_applicant_by_id(file_path, "Enter applicant ID to simulate payoff: ")
+    if applicant is None:
+        return
+
+    card_id = input("Enter credit card account ID to pay off: ").strip()
+    if not card_id:
+        print("Card ID cannot be blank.")
+        return
+
+    from scoring.credit_scoring import simulate_card_payoff
+
+    try:
+        result = simulate_card_payoff(applicant, card_id)
+    except ValueError as exc:
+        print(f"Card payoff simulation failed: {exc}")
+        return
+
+    print("\n--- Card Payoff Simulation (Preview Only - Not Saved) ---")
+    print(f"Card ID: {card_id}")
+    print(f"Current score: {result['current_score']}")
+    print(f"Simulated score: {result['simulated_score']}")
+    print(f"Change: {result['change']:+d}")
+
+
+def _handle_view_score_history(file_path: Union[str, Path]) -> None:
+    """Option 6: Render a monthly credit score history chart."""
+    applicant = _find_applicant_by_id(file_path, "Enter applicant ID for score history: ")
+    if applicant is None:
+        return
+
+    raw_months = input("Months to display (1-12, default 12): ").strip()
+    months = 12
+    if raw_months:
+        try:
+            months = int(raw_months)
+        except ValueError:
+            print("Invalid month count; defaulting to 12.")
+            months = 12
+
+    history = getattr(applicant, "score_history", None)
+    if not history:
+        print("No score history recorded for this applicant.")
+        return
+
+    from scoring.credit_scoring import format_score_history
+
+    try:
+        chart = format_score_history(history, months=months)
+    except ValueError as exc:
+        print(f"Score history unavailable: {exc}")
+        return
+
+    print(f"\n--- Score History ({applicant.applicant_id}) ---")
+    print(chart)
+
+
+def _handle_score_drop_alert(file_path: Union[str, Path]) -> None:
+    """Option 7: Check for a score drop over 20 points in the latest two months."""
+    applicant = _find_applicant_by_id(file_path, "Enter applicant ID for drop alert check: ")
+    if applicant is None:
+        return
+
+    history = getattr(applicant, "score_history", None)
+    if not history:
+        print("No score history recorded; no drop alert.")
+        return
+
+    from scoring.credit_scoring import check_score_drop_alert
+
+    try:
+        alert = check_score_drop_alert(history)
+    except ValueError as exc:
+        print(f"Score drop alert check failed: {exc}")
+        return
+
+    if alert:
+        print(f"ALERT: {alert}")
+    else:
+        print("No significant score drop alert.")
+
+
+def _handle_peer_comparison(file_path: Union[str, Path]) -> None:
+    """Option 8: Compare applicant's score against peers in the same age bracket."""
+    applicants = _load_existing_applicants(file_path)
+    if not applicants:
+        print("No saved applicants found.")
+        return
+
+    query = input("Enter applicant ID for peer comparison: ").strip().upper()
+    if not query:
+        print("Applicant ID cannot be blank.")
+        return
+
+    applicant = next(
+        (app for app in applicants if app.applicant_id.strip().upper() == query),
+        None,
+    )
+    if applicant is None:
+        print(f"Applicant '{query}' not found.")
+        return
+
+    history = getattr(applicant, "score_history", None)
+    latest_score: Optional[int] = None
+    if isinstance(history, list) and history and isinstance(history[0], dict):
+        candidate = history[0].get("score")
+        if type(candidate) is int:
+            latest_score = candidate
+
+    if latest_score is None:
+        from scoring.credit_scoring import recalculate_score
+
+        try:
+            latest_score = recalculate_score(applicant, "Standard")["score"]
+        except Exception as exc:
+            print(f"Could not determine current score for comparison: {exc}")
+            return
+
+    from scoring.credit_scoring import compare_with_age_bracket
+
+    try:
+        comparison = compare_with_age_bracket(latest_score, applicant.age, applicants)
+    except ValueError as exc:
+        print(f"Peer comparison failed: {exc}")
+        return
+
+    print(f"\n--- Peer Comparison ({applicant.applicant_id}) ---")
+    print(f"Score compared: {latest_score}")
+    print(f"Age bracket: {comparison['age_bracket']}")
+    print(f"Bracket average: {comparison['bracket_average']:.2f}")
+    print(f"Difference vs bracket: {comparison['difference']:+.2f}")
+
+
+def _handle_recalculate_after_update(file_path: Union[str, Path]) -> None:
+    """Option 9: Preview recalculated score after updating financial fields (in-memory only)."""
+    applicant = _find_applicant_by_id(file_path, "Enter applicant ID to recalculate: ")
+    if applicant is None:
+        return
+
+    updated = deepcopy(applicant)
+    updated.monthly_income = _prompt_optional_float(
+        "Monthly income (£)", float(updated.monthly_income or 0.0)
+    )
+    updated.housing_payment = _prompt_optional_float(
+        "Housing payment (£)", float(updated.housing_payment or 0.0)
+    )
+    updated.loan_payments = _prompt_optional_float(
+        "Loan payments (£)", float(updated.loan_payments or 0.0)
+    )
+    updated.card_balance = _prompt_optional_float(
+        "Card balance (£)", float(updated.card_balance or 0.0)
+    )
+    updated.card_min_payment = _prompt_optional_float(
+        "Card min payment (£)", float(updated.card_min_payment or 0.0)
+    )
+    profile_name = _prompt_scoring_profile()
+
+    from scoring.credit_scoring import recalculate_score
+
+    try:
+        result = recalculate_score(updated, profile_name)
+    except Exception as exc:
+        print(f"Recalculation failed: {exc}")
+        return
+
+    print("\n--- Recalculated Score Preview (Not Saved to File) ---")
+    print(f"Profile: {result.get('profile', profile_name)}")
+    print(f"Final score: {result['score']} (raw={_format_plain_value(result.get('raw_score'))})")
+    cap_flags = result.get("cap_flags") or []
+    if cap_flags:
+        print("Cap flags: " + "; ".join(_format_plain_value(flag) for flag in cap_flags))
+    breakdown = result.get("score_breakdown")
+    if breakdown:
+        print(f"Breakdown: {_format_plain_value(breakdown)}")
+
+
 def run_ingestion_menu(
     file_path: Union[str, Path] = DEFAULT_DATA_FILE,
     max_invalid_choices: int = 10,
@@ -421,6 +644,11 @@ def run_ingestion_menu(
         print("2. List applicants")
         print("3. Find applicant by ID")
         print("4. Assess applicant")
+        print("5. Simulate credit card payoff")
+        print("6. View score history")
+        print("7. Check score drop alerts")
+        print("8. Compare with age bracket")
+        print("9. Recalculate score after financial update")
         print("0. Exit")
 
         try:
@@ -443,6 +671,21 @@ def run_ingestion_menu(
             invalid_choices = 0
         elif choice == "4":
             _handle_assess_applicant(file_path)
+            invalid_choices = 0
+        elif choice == "5":
+            _handle_simulate_card_payoff(file_path)
+            invalid_choices = 0
+        elif choice == "6":
+            _handle_view_score_history(file_path)
+            invalid_choices = 0
+        elif choice == "7":
+            _handle_score_drop_alert(file_path)
+            invalid_choices = 0
+        elif choice == "8":
+            _handle_peer_comparison(file_path)
+            invalid_choices = 0
+        elif choice == "9":
+            _handle_recalculate_after_update(file_path)
             invalid_choices = 0
         else:
             invalid_choices += 1
