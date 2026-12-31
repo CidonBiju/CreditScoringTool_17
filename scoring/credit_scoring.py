@@ -447,7 +447,8 @@ def generate_score_summary(score: int, factors: dict) -> str:
             if amount < 0.01:
                 change = "less than 0.01 points"
             else:
-                number = str(round(amount, 2)).removesuffix(".0")
+                # Use decimal ties-to-even for the displayed points as well as the score.
+                number = format(Decimal(str(amount)), ".2f").removesuffix(".00")
                 unit = "point" if number == "1" else "points"
                 change = f"{number} {unit}"
             sentences.append(f"{subject} {verb} your score by {change}.")

@@ -31,3 +31,13 @@ class TestScoreExplanation(unittest.TestCase):
             "Your credit score is 585. Your b raised your score by 4 points. "
             "Your c raised your score by 3 points. Your d raised your score by 2 points.",
         )
+
+    def test_round_contribution_for_display_only(self):
+        metrics = {"payment_history": {"consistency_score": 90}, "dti": 51.4,
+                   "overall_utilisation": {"utilisation": 60}}
+        result = apply_weighting_profile(metrics, "Conservative")
+        self.assertEqual(result["score"], 647)
+        ranked = rank_score_factors(result["score_breakdown"])
+        text = generate_score_summary(result["score"], ranked)
+        self.assertIn("Your debt relative to your income lowered your score by 2.70 points.", text)
+        self.assertEqual(result["score_breakdown"]["dti"], -2.695)
