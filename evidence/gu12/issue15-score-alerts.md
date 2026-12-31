@@ -1,5 +1,7 @@
 # Score Alerts · US-M3-05
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #15](https://github.com/CidonBiju/CreditScoringTool_17/issues/15) · Sprint 2 · gu12
 
 An applicant wants to know when a score falls by **more than 20 points in

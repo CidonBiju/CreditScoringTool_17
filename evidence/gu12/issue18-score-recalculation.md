@@ -1,5 +1,7 @@
 # Score Recalculation Request · US-M3-08
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #18](https://github.com/CidonBiju/CreditScoringTool_17/issues/18) · Sprint 3 · gu12
 
 ## Officer workflow

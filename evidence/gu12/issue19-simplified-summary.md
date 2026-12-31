@@ -1,5 +1,7 @@
 # Issue #19 · Simplified Summary
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 **US-M3-09 · gu12 · Sprint 1 · 16 December 2026**
 
 An applicant needs to know which factors helped or hurt their score. The summary gives the final score first, then explains positive and negative contributions in the order supplied by [#11](https://github.com/CidonBiju/CreditScoringTool_17/issues/11). It uses the score from [#14](https://github.com/CidonBiju/CreditScoringTool_17/issues/14) directly. Rebuilding it from the top three factors could lose smaller contributions. It makes no lending recommendation.
@@ -16,7 +18,7 @@ The integration test calls `apply_weighting_profile`, `rank_score_factors`, then
 
 > Your credit score is 685. Your payment history raised your score by 132 points. Your debt relative to your income lowered your score by 13.75 points. The share of your credit limit you used lowered your score by 8.25 points.
 
-The score scale is 300–850 inclusive. The summary trusts the ranking order. It reports absolute magnitudes with direction in words, rounds to at most two decimal places and describes a non-zero change smaller than 0.01 as “less than 0.01 points”. With two empty lists it reports that no factors raised or lowered the score.
+The score scale is 300–850 inclusive. The summary trusts the ranking order. It reports absolute magnitudes with direction in words, uses decimal ties-to-even rounding at two places, suppresses .00 and describes a non-zero change smaller than 0.01 as “less than 0.01 points”. With two empty lists it reports that no factors raised or lowered the score.
 
 **Application check pending.** At the tested revision, `python main.py` reports the [menu placeholder](https://github.com/CidonBiju/CreditScoringTool_17/issues/28). When the applicant route is connected, select the same example and compare the displayed explanation with each string above. These tests verify the returned text only.
 
@@ -37,7 +39,7 @@ For error Ei, conjoin all preceding applicable successful guards with the condit
 | E7 | Zero or sign disagrees with g | ("x", −2) | ValueError on sign |
 | P0 | Both groups exhausted and n = 0 | Two empty lists | Score and no-impact sentence |
 | P1 | Valid entry and 0 < abs(x) < 0.01 | 0.009 | less than 0.01 points |
-| P2 | Valid entry, abs(x) ≥ 0.01 and round(abs(x), 2) = 1 | 0.999 | 1 point |
+| P2 | Valid entry, abs(x) ≥ 0.01 and decimal magnitude rounded to two places = 1 | 0.999 | 1 point |
 | P3 | Valid entry, abs(x) ≥ 0.01 and rounded value ≠ 1 | 1.25 | 1.25 points |
 
 For example, with s = 576, credit mix +2 and DTI −1, the first entry satisfies P3 and the second satisfies P2. The final state has n = 2. The test checks the received score and both explanations in order. The all-empty path P0 has no entry constraints.
@@ -57,20 +59,20 @@ Two further tests restart from valid seeds. The positive pair ("x", 3.0) becomes
 
 ## Results and coverage
 
-The two initial tests at `eeb56b3` reached the existing stub and each raised NotImplementedError. Both passed after implementation in `ae5083c`. Python 3.12.5 unittest discovery passed 20/20 methods for #19, 49/49 for gu12 and 324/324 across the project. The results count test methods. Parameterised examples run as subtests.
+The two initial tests at `eeb56b3` reached the existing stub and each raised NotImplementedError. Both passed after implementation in `ae5083c`. Python 3.12.5 unittest discovery passed 22/22 methods for #19, 207/207 for gu12 and 1,037/1,037 across the project. The results count test methods. Parameterised examples run as subtests.
 
-Coverage.py 7.10.7 measured the function body separately for each package with branch coverage enabled. For example, equivalence partitioning covered (31 + 21) / (32 + 22) = 96.30%. Python 3.12.5 and 3.13.2 produced the same counts. Radon 6.0.1 measured cyclomatic complexity 20. The short-circuit checks, nested loops and display decisions increase the number of independent paths.
+Coverage.py 7.10.7 measured the function body separately for each package with branch coverage enabled. For example, equivalence partitioning covered (31 + 21) / (32 + 22) = 96.30%. Radon 6.0.1 measured cyclomatic complexity 20. The short-circuit checks, nested loops and display decisions increase the number of independent paths.
 
 | Technique | Passed | Lines | Branch outcomes | Combined |
 |---|---:|---:|---:|---:|
 | Equivalence partitioning | 4/4 | 31/32 | 21/22 | 96.30% |
-| Boundary value analysis | 3/3 | 28/32 | 18/22 | 85.19% |
+| Boundary value analysis | 4/4 | 28/32 | 18/22 | 85.19% |
 | Random-based | 2/2 | 31/32 | 21/22 | 96.30% |
 | Control flow | 3/3 | 32/32 | 22/22 | 100% |
 | Symbolic execution | 3/3 | 32/32 | 22/22 | 100% |
 | Concolic | 3/3 | 32/32 | 22/22 | 100% |
-| Integration, measured separately | 2/2 | 23/32 | 13/22 | 66.67% |
-| All #19 tests together | 20/20 | 32/32 | 22/22 | 100% |
+| Integration, measured separately | 3/3 | 23/32 | 13/22 | 66.67% |
+| All #19 tests together | 22/22 | 32/32 | 22/22 | 100% |
 
 The unweighted mean of the six techniques is 96.30%. Including integration as a seventh suite gives 92.06%. Integration focuses on valid data from the two upstream functions. Random tests use in-range scores. Boundary cases omit invalid container, pair, label and number types. The equivalence suite misses the tiny-change wording. Full branch coverage still leaves combinations of loop iterations and individual Boolean predicates unexplored.
 
@@ -87,6 +89,7 @@ The names below omit the common `test_` prefix. Each row records the assertion c
 | score_endpoints_and_neighbours | Accept 300, 301, 849, 850 and reject 299, 851 | All six matched |
 | factor_count_either_side_of_three | Accept 2 and 3, reject 4 in each group | Both groups matched |
 | smallest_displayed_amount_and_singular_unit | Reject −0.0, distinguish 0.001, 0.01, 0.02, 0.99, 1, 1.01 | All matched |
+| decimal_ties_round_once_to_even_in_both_directions | ±2.695 → 2.70, ±0.385 → 0.38, ±1.005 → 1, ±1.015 → 1.02 | Both directions and neighbours matched |
 | seeded_rankings_match_independent_phrases | Seed 1901, 100 full strings with no input mutation | 100 matched and unchanged |
 | seeded_invalid_rankings | Seed 1902, 60 invalid rankings | 60 rejected |
 | guard_exits_and_second_group_failure | Score, container or group error | Correct error in each case |
@@ -100,6 +103,7 @@ The names below omit the common `test_` prefix. Each row records the assertion c
 | reverse_list_and_score_constraints | P0 then E3, E2 and E1 | All matched |
 | both_profiles_from_metrics_to_applicant_text | 630 and 685 with the exact explanations above | Both matched |
 | only_the_ranked_factors_explain_the_supplied_score | Score 585, only b, c and d, in order | Matched |
+| round_contribution_for_display_only | DTI 51.4%, score 647, contribution −2.695 | Explanation says 2.70 points lower, exact contribution retained |
 
 ### Additional fault checks
 

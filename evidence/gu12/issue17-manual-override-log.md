@@ -1,5 +1,7 @@
 # Manual Override Log · US-M3-07
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #17](https://github.com/CidonBiju/CreditScoringTool_17/issues/17) · Sprint 3 · gu12
 
 ## What the loan officer sees
