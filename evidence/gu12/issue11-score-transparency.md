@@ -1,5 +1,7 @@
 # Score Transparency · Issue #11
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 The loan officer needs to identify which factors raised or lowered an applicant's score. The function ranks the signed points from a score breakdown. It returns up to three (factor, points) pairs per sign. Negative points with the greatest magnitude come first. Zero contributes to neither list. Equal points keep their original order, including ties at third place.
 
 ## Symbolic execution

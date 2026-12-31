@@ -1,5 +1,7 @@
 # Score Simulation · US-M3-02
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #12](https://github.com/CidonBiju/CreditScoringTool_17/issues/12) · Sprint 3 · gu12
 
 ## Applicant check
@@ -32,8 +34,8 @@ Each scenario starts from the original file. Both scores use #18, including
 
 Python 3.12.5 and unittest on macOS. At commit 138c27f, the ten initial
 methods produced 35 NotImplementedError reports including subtests because
-the original function was a stub. After implementation, 27/27 story methods,
-198/198 gu12 methods and 1,023/1,023 repository methods passed. Counts overlap.
+the original function was a stub. After the balance checks, 29/29 story methods,
+207/207 gu12 methods and 1,037/1,037 repository methods passed. Counts overlap.
 Each row below corresponds to one method in source order. Matched means the
 observed values or exceptions agreed with every assertion in that row.
 
@@ -45,6 +47,8 @@ observed values or exceptions agreed with every assertion in that row.
 | [EP 4](../../gu12/test/blackbox/equivalence_partitioning/test_score_simulation.py) | Bad request or ambiguous ID | ValueError for each | Matched, pass |
 | [EP 5](../../gu12/test/blackbox/equivalence_partitioning/test_score_simulation.py) | Ineligible or malformed account | ValueError for each | Matched, pass |
 | [EP 6](../../gu12/test/blackbox/equivalence_partitioning/test_score_simulation.py) | Missing inputs or inconsistent debt | ValueError, no mutation | Matched, pass |
+| [EP 7](../../gu12/test/blackbox/equivalence_partitioning/test_score_simulation.py) | £400 + £200, reported £400, £599.99, £600.01 or £800 | Reject each total, preserve the file | Matched, pass |
+| [EP 8](../../gu12/test/blackbox/equivalence_partitioning/test_score_simulation.py) | 10p + 20p, closed card, loan and invalid second balance | Accept 30p, exclude closed cards and loans, reject malformed balances | Matched, pass |
 | [BVA 1](../../gu12/test/blackbox/boundary_value_analysis/test_score_simulation.py) | £0, £0.01, £1 with no reported minimum | 714 → 714 in all three cases | Matched, pass |
 | [BVA 2](../../gu12/test/blackbox/boundary_value_analysis/test_score_simulation.py) | £999.99, £1,000, £1,000.01, £1,200 | 575 → 714 (+139) | Matched, pass |
 | [BVA 3](../../gu12/test/blackbox/boundary_value_analysis/test_score_simulation.py) | Negative amount, zero limit or £0.01 short | ValueError for each | Matched, pass |
@@ -57,10 +61,10 @@ observed values or exceptions agreed with every assertion in that row.
 | [Control 3](../../gu12/test/whitebox/control_flow/test_score_simulation.py) | Second card £399.99, £31 minimum | Two calls, £200.01 left, £10.33 minimum | Matched, pass |
 | [Control 4](../../gu12/test/whitebox/control_flow/test_score_simulation.py) | Zero balance | One call, change 0 | Matched, pass |
 | [Symbolic 1](../../gu12/test/whitebox/symbolic_execution/test_score_simulation.py) | P1–P5 lookup | Six rejections with expected reasons | Matched, pass |
-| [Symbolic 2](../../gu12/test/whitebox/symbolic_execution/test_score_simulation.py) | P6–P8 prerequisites | Three rejections with expected reasons | Matched, pass |
+| [Symbolic 2](../../gu12/test/whitebox/symbolic_execution/test_score_simulation.py) | P6–P8 prerequisites | Four rejections with expected reasons | Matched, pass |
 | [Symbolic 3](../../gu12/test/whitebox/symbolic_execution/test_score_simulation.py) | P9–P11 valid cases | Changes 0, +84, +56 | Matched, pass |
 | [Concolic 1](../../gu12/test/whitebox/concolic/test_score_simulation.py) | C1 seed and nine negations | Gain 84 then nine expected rejections | Matched, pass |
-| [Concolic 2](../../gu12/test/whitebox/concolic/test_score_simulation.py) | Toggle target balance and restore | Changes +56, 0, +56 | Matched, pass |
+| [Concolic 2](../../gu12/test/whitebox/concolic/test_score_simulation.py) | Toggle target balance and restore | +56, invalid total, 0, +56 | Matched, pass |
 | [Integration 1](../../gu12/test/integration/test_score_simulation.py) | Reload and compare with separately paid file | Gain 56, identical object state and file bytes | Matched, pass |
 | [Integration 2](../../gu12/test/integration/test_score_simulation.py) | Missed payment, £1,000 balance | 553 → 599 (+46) | Matched, pass |
 | [Integration 3](../../gu12/test/integration/test_score_simulation.py) | Zero income and zero balance | Debt-to-income error | Matched, pass |
@@ -76,7 +80,11 @@ After full repayment DTI is 59 and utilisation is zero.
 
 Follow the checks in order, keeping earlier successful conditions when
 negating the next one. For the account loop, let n count normalised matches.
-The four amount checks apply to balance b, limit L, total T and minimum M.
+Let b be the selected balance, L its limit, T the reported total and M the
+minimum. Check L, T, M and each open credit card balance before comparing
+their sum S with T. Round S, T and b to pennies using decimal ties to even.
+Only open credit cards contribute to S. Other accounts can still affect the
+metrics used to calculate a score.
 The table summarises representative paths through the loops. P10 and P11
 share a control path and differ in the arithmetic outcome. The executable
 tests replay the witnesses. The symbolic tree is outstanding.
@@ -89,7 +97,8 @@ tests replay the witnesses. The symbolic tree is outstanding.
 | P4a, P4b | n = 0 or n > 1 | X absent, or A and a | Reject selection |
 | P5 | n = 1 but wrong type or status | Closed C1 | Reject card |
 | P6 | Any invalid, non-finite or negative amount | M = −0.01 | Reject amount |
-| P7 | L = 0 or b > T | b = 600, T = 599.99 | Reject debt or limit |
+| P7a | L = 0 | L = 0, b = 600 | Reject limit |
+| P7b | L > 0 and S ≠ T | S = 600 and T = 599.99 | Reject inconsistent total |
 | P8 | Current score unavailable | Empty payment history | Propagate #18 error |
 | P9 | Current score available and b = 0 | T = b = 0 | Return 714 twice, skip division |
 | P10 | 0 < b = T | T = 600 | Remaining debt and minimum zero, +84 |
@@ -103,26 +112,27 @@ negates the request check and C2 makes n zero. Starting again from C1,
 replace the stored ID with None, change the type to loan, close the card,
 set L to zero, set b to −1 or set b to 600.01. Each revision reaches its
 own rejection. Replacing the list with None tests the first guard.
-The second seed keeps T = 600 and varies b from 400 to 0 and back. This
-isolates the positive-balance branch, with observed changes +56, 0, +56.
+The second seed has b = 400 and another £200 card. With T = 600 the
+gain is 56. Setting b to zero alone causes P7b. Updating T to 200 restores
+consistency and reaches P9 with no gain. Restoring both inputs gives +56.
 These are manually derived inputs replayed by unittest. No solver was used.
 
 ## Coverage and reproduction
 
 Separate coverage.py 7.10.7 runs with branch measurement. Percentages use
-executed statements plus branch outcomes divided by 56 for this function.
-The unweighted mean for the six prescribed techniques is 97.62%.
-Integration is separate. Radon 6.0.1 measured cyclomatic complexity 19.
+executed statements plus branch outcomes divided by 64 for this function.
+The unweighted mean for the six prescribed techniques is 96.35%.
+Integration is separate. Radon 6.0.1 measured cyclomatic complexity 23.
 
 | Technique | Methods | Statements | Branch outcomes | Combined |
 | --- | ---: | ---: | ---: | ---: |
-| Equivalence partitioning | 6 | 34/34 | 22/22 | 100% |
-| Boundary value analysis | 5 | 31/34 | 19/22 | 89.29% |
-| Random-based | 2 | 33/34 | 21/22 | 96.43% |
-| Control flow | 4 | 34/34 | 22/22 | 100% |
-| Symbolic execution | 3 | 34/34 | 22/22 | 100% |
-| Concolic | 2 | 34/34 | 22/22 | 100% |
-| Integration | 5 | 31/34 | 19/22 | 89.29% |
+| Equivalence partitioning | 8 | 39/40 | 23/24 | 96.88% |
+| Boundary value analysis | 5 | 37/40 | 21/24 | 90.62% |
+| Random-based | 2 | 38/40 | 22/24 | 93.75% |
+| Control flow | 4 | 39/40 | 23/24 | 96.88% |
+| Symbolic execution | 3 | 40/40 | 24/24 | 100.00% |
+| Concolic | 2 | 40/40 | 24/24 | 100.00% |
+| Integration | 5 | 36/40 | 20/24 | 87.50% |
 
 From the extracted project root with Python 3.10+ in PyCharm, run the demo
 and tests using the standard library.

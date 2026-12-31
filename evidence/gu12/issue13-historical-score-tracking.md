@@ -1,5 +1,7 @@
 # Historical Score Tracking · US-M3-03
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #13](https://github.com/CidonBiju/CreditScoringTool_17/issues/13) · Sprint 2 · gu12
 
 A loan officer needs to see how one applicant's credit score has changed over

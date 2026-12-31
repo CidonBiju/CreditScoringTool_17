@@ -53,6 +53,7 @@ def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
 
     Match a unique ID ignoring case and surrounding spaces. Keep the limit
     open and scale the reported monthly minimum by the debt left unpaid.
+    The reported debt must match the open credit cards to the penny.
     Both scores use the default profile and caps. No records are saved.
 
     Return integer current_score, simulated_score and signed change.
@@ -79,21 +80,30 @@ def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
 
     balance, limit = card.get("balance"), card.get("limit")
     total, minimum = applicant.card_balance, applicant.card_min_payment
-    for amount in (balance, limit, total, minimum):
+    balances = [item.get("balance") for item in applicant.accounts
+                if item.get("type") == "credit_card" and item.get("status") == "open"]
+    for amount in (limit, total, minimum, *balances):
         if type(amount) not in (int, float) or not isfinite(amount) or amount < 0:
             raise ValueError("Card amounts must be finite non-negative numbers")
-    if limit == 0 or balance > total:
-        raise ValueError("Check the credit limit and total card balance")
+    if limit == 0:
+        raise ValueError("Check the credit limit")
+
+    # Compare monetary amounts at penny precision, including totals such as 0.1 + 0.2.
+    reported = round(Decimal(str(total)), 2)
+    combined = sum(Decimal(str(value)) for value in balances)
+    if reported != round(combined, 2):
+        raise ValueError("The total card balance must match the open credit cards")
 
     current = recalculate_score(applicant)["score"]
     simulated = current
-    if balance > 0:
+    payoff = round(Decimal(str(balance)), 2)
+    if payoff > 0:
         projected = deepcopy(applicant)
         projected.accounts[selected]["balance"] = 0
         # The file stores a single minimum across cards. Estimate it to the penny.
-        remaining = Decimal(str(total)) - Decimal(str(balance))
+        remaining = reported - payoff
         projected.card_balance = float(remaining)
-        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / Decimal(str(total)), 2))
+        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / reported, 2))
         simulated = recalculate_score(projected)["score"]
     return {"current_score": current, "simulated_score": simulated, "change": simulated - current}
 
@@ -168,15 +178,19 @@ def apply_weighting_profile(metrics_profile: dict,
         "Conservative": {"payment_history": 0.40, "dti": 0.35, "utilisation": 0.25},
         "High Risk": {"payment_history": 0.60, "dti": 0.25, "utilisation": 0.15},
     }
-    if profile_name not in weights_by_profile:
+    if not isinstance(profile_name, str) or profile_name not in weights_by_profile:
         raise ValueError(f"Unknown weighting profile: {profile_name}")
 
-    payment_score = metrics_profile["payment_history"]["consistency_score"]
-    if payment_score is None:
+    if not isinstance(metrics_profile, dict):
+        raise ValueError("metrics_profile must be a dictionary")
+    payments = metrics_profile.get("payment_history")
+    if not isinstance(payments, dict) or payments.get("consistency_score") is None:
         raise ValueError("Insufficient payment history")
 
-    dti = metrics_profile["dti"]
-    utilisation = metrics_profile["overall_utilisation"]["utilisation"]
+    payment_score = payments["consistency_score"]
+    dti = metrics_profile.get("dti")
+    usage = metrics_profile.get("overall_utilisation")
+    utilisation = usage.get("utilisation") if isinstance(usage, dict) else None
     raw_metrics = {
         "payment_history": payment_score,
         "dti": dti,
@@ -433,7 +447,8 @@ def generate_score_summary(score: int, factors: dict) -> str:
             if amount < 0.01:
                 change = "less than 0.01 points"
             else:
-                number = str(round(amount, 2)).removesuffix(".0")
+                # Use decimal ties-to-even for the displayed points as well as the score.
+                number = format(Decimal(str(amount)), ".2f").removesuffix(".00")
                 unit = "point" if number == "1" else "points"
                 change = f"{number} {unit}"
             sentences.append(f"{subject} {verb} your score by {change}.")
