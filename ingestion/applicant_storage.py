@@ -27,7 +27,7 @@ def _safe_int(value: Any, fallback: int = 0) -> int:
         return fallback
     try:
         parsed = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return fallback
     return parsed
 
@@ -37,11 +37,22 @@ def _safe_float(value: Any, fallback: float = 0.0) -> float:
         return fallback
     try:
         parsed = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return fallback
     if not math.isfinite(parsed):
         return fallback
     return round(parsed, 2)
+
+
+def _optional_amount(value: Any) -> Optional[float]:
+    """Missing or unreadable amounts require correction, not a zero-cost assumption."""
+    if isinstance(value, bool):
+        return None
+    try:
+        amount = float(value)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return round(amount, 2) if math.isfinite(amount) and amount >= 0 else None
 
 
 def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
@@ -58,6 +69,7 @@ def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
         serialized.append(
             {
                 "id": _safe_str(acc.get("id"), ""),
+                "name": _safe_str(acc.get("name"), ""),
                 "type": _safe_str(acc.get("type", acc.get("name")), ""),
                 "balance": _safe_float(raw_balance, 0.0),
                 "limit": _safe_float(raw_limit, 0.0),
@@ -111,6 +123,9 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
             _safe_str(getattr(applicant, "income_type", None), "salaried")
             or "salaried"
         ),
+        "monthly_expenses": _optional_amount(applicant.monthly_expenses),
+        "credit_limit": _optional_amount(applicant.credit_limit),
+        "total_debt": _optional_amount(applicant.total_debt),
         "housing_payment": _safe_float(
             getattr(applicant, "housing_payment", None), 0.0
         ),
@@ -274,6 +289,9 @@ def parse_applicant_records(raw_rows: list) -> tuple:
             income_type=(
                 _safe_str(payload.get("income_type"), "salaried") or "salaried"
             ),
+            monthly_expenses=_optional_amount(payload.get("monthly_expenses")),
+            credit_limit=_optional_amount(payload.get("credit_limit")),
+            total_debt=_optional_amount(payload.get("total_debt")),
             housing_payment=_safe_float(payload.get("housing_payment"), 0.0),
             loan_payments=_safe_float(payload.get("loan_payments"), 0.0),
             card_balance=_safe_float(payload.get("card_balance"), 0.0),

@@ -51,6 +51,24 @@ credit_scoring_tool/
 3. Right-click `main.py` → **Run 'main'**, or in the PyCharm terminal run:
    `python main.py`
 
+### Correcting and assessing a saved applicant
+
+Use **5. Update financial details and accounts** to correct a record by ID.
+Re-enter the financial fields and all accounts. Blank payment history keeps
+the previous payment records. Confirm the update to append a new revision.
+Earlier rows, score history, searches and public records are retained.
+
+Enter living expenses **excluding** housing, loans and card payments.
+Older records without stored living expenses need an update before
+assessment. The reported credit limit covers open credit cards, store
+cards and overdrafts. The separate card balance covers open credit cards.
+
+Use **4. Assess applicant**. The coursework affordability rule requires
+debt payments below 40% of income and a positive balance after living
+expenses and all repayments. Manual review still takes priority.
+
+See the [assessment checks](evidence/gu12/assessment-quality.md) for examples.
+
 ## How to run the tests
 
 From the project root, in the PyCharm terminal:

@@ -6,7 +6,47 @@ change to an attribute name must be agreed with the whole group.
 
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
 from typing import Any, Optional
+
+
+REVOLVING_TYPES = ("credit_card", "store_card", "overdraft")
+
+
+def check_account_details(accounts: list, today: date, credit_limit=None) -> None:
+    """Check itemised accounts before entry or scoring, including imported records."""
+    total = Decimal(0)
+    for index, account in enumerate(accounts, start=1):
+        label = f"Account {index}"
+        if not isinstance(account, dict):
+            raise ValueError(f"{label} must be a dictionary.")
+        opened = account.get("opened")
+        closed = account.get("closed")
+        status = account.get("status") or ("closed" if closed else "open")
+        if status not in ("open", "closed") or (status == "closed") != bool(closed):
+            raise ValueError(f"{label} status and closed date disagree.")
+        if isinstance(opened, str):
+            opened = date.fromisoformat(opened)
+        if isinstance(closed, str):
+            closed = date.fromisoformat(closed)
+        if (opened and opened > today) or (closed and closed > today):
+            raise ValueError(f"{label} dates cannot be in the future.")
+        if opened and closed and closed < opened:
+            raise ValueError(f"{label} closed before it opened.")
+        if status == "open" and account.get("type") in REVOLVING_TYPES:
+            balance = account.get("balance", account.get("current_balance"))
+            if type(balance) not in (int, float) or not 0 <= balance < float("inf"):
+                raise ValueError(f"{label} needs a valid balance.")
+            limit = account.get("limit", account.get("credit_limit"))
+            if type(limit) not in (int, float) or not 0 < limit < float("inf"):
+                raise ValueError(f"{label} needs a positive credit limit.")
+            total += Decimal(str(limit))
+    if accounts and credit_limit is not None:
+        if type(credit_limit) not in (int, float) or not 0 <= credit_limit < float("inf"):
+            raise ValueError("Invalid total credit limit.")
+        if total != Decimal(str(credit_limit)):
+            raise ValueError("Total credit limit must match open revolving accounts.")
 
 
 class CreditApplicant:
@@ -18,6 +58,9 @@ class CreditApplicant:
         age: Age in whole years.
         monthly_income: Gross monthly income in GBP.
         income_type: "salaried", "contract" or "self_employed".
+        monthly_expenses: Living costs excluding housing and debt payments.
+        credit_limit: Reported limit across open revolving accounts.
+        total_debt: Total outstanding debt, not a monthly payment.
         housing_payment: Monthly rent or mortgage payment in GBP.
         loan_payments: Total monthly loan payments in GBP.
         card_balance: Total credit card balance in GBP.
@@ -50,12 +93,18 @@ class CreditApplicant:
         public_records: Optional[list[dict[str, Any]]] = None,
         searches: Optional[list[dict[str, Any]]] = None,
         score_history: Optional[list[dict[str, Any]]] = None,
+        monthly_expenses: Optional[float] = 0.0,
+        credit_limit: Optional[float] = None,
+        total_debt: Optional[float] = None,
     ) -> None:
         self.applicant_id = applicant_id
         self.name = name
         self.age = age
         self.monthly_income = monthly_income
         self.income_type = income_type
+        self.monthly_expenses = monthly_expenses
+        self.credit_limit = credit_limit
+        self.total_debt = total_debt
         self.housing_payment = housing_payment
         self.loan_payments = loan_payments
         self.card_balance = card_balance

@@ -116,13 +116,14 @@ S the rounded weighted score. Start with a valid applicant unless a row
 changes it. Resolve N = Standard to Conservative. An explicit Conservative
 or High Risk keeps its name. The table groups branches with identical
 outcomes after profile selection. Each row assumes that earlier checks
-passed. P3 is an exception from the builder, and P7 occurs inside #17.
+passed. Since #100, P3 includes an explicit check for malformed account
+containers before building metrics. P7 occurs inside #17.
 
 | Path | Condition | Concrete input and observed result |
 |---|---|---|
 | P1 | A is not a CreditApplicant | {} → CreditApplicant error |
 | P2 | N is outside the three accepted names | Balanced → profile error |
-| P3 | Building metrics raises a handled exception | accounts = [None] → malformed applicant |
+| P3 | Invalid account container or handled metrics exception | accounts = [None] → malformed applicant |
 | P4 | DTI unavailable | Income 0 → debt-to-income error |
 | P5 | Payment metrics absent or consistency unavailable | NO_PAYMENT_DUE alone → payment error |
 | P6 | Usage metrics absent or utilisation unavailable | No accounts → utilisation error |

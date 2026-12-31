@@ -1,8 +1,8 @@
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, DecimalException, ROUND_HALF_EVEN
 
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, REVOLVING_TYPES, check_account_details
 
 def _to_date(value) -> date:
     if isinstance(value, date):
@@ -26,6 +26,9 @@ def monthly_debt_payments(housing_payment: float, loan_payments: float,
                           card_balance: float, card_min_payment: float) -> float:
     """Existing payments shared by DTI and repayment affordability."""
     # Sum in decimal so equivalent payment splits agree at the 40% boundary.
+    for amount in (housing_payment, loan_payments, card_balance, card_min_payment):
+        if type(amount) not in (int, float) or not 0 <= amount < float("inf"):
+            raise ValueError("Debt payments and balances must be finite and non-negative.")
     balance = Decimal(str(card_balance))
     minimum = Decimal(str(card_min_payment))
     if balance > 0 and minimum == 0:
@@ -38,7 +41,7 @@ def calculate_dti(monthly_income: float, income_type: str,
                   housing_payment: float, loan_payments: float,
                   card_balance: float, card_min_payment: float) -> float:
 
-    if monthly_income <= 0:
+    if type(monthly_income) not in (int, float) or not 0 < monthly_income < float("inf"):
         raise ValueError("monthly_income must be greater than 0")
     if housing_payment < 0:
         raise ValueError("housing_payment cannot be negative")
@@ -47,25 +50,27 @@ def calculate_dti(monthly_income: float, income_type: str,
     if card_balance < 0:
         raise ValueError("card_balance cannot be negative")
 
+    adjusted_income = Decimal(str(monthly_income))
     if income_type == "self_employed":
-        adjusted_income = monthly_income * 0.85
+        adjusted_income *= Decimal("0.85")
     elif income_type == "contract":
-        adjusted_income = monthly_income * 0.90
+        adjusted_income *= Decimal("0.90")
     elif income_type != "salaried":
         raise ValueError(f"Unknown income_type: {income_type}")
-    else:
-        adjusted_income = monthly_income
 
     total_debt = monthly_debt_payments(housing_payment, loan_payments, card_balance, card_min_payment)
     if total_debt == 0:
         return 0.0
 
-    dti = total_debt / adjusted_income * 100
+    # Round only the final percentage. Equivalent debts must agree at cutoffs.
+    dti = Decimal(str(total_debt)) * 100 / adjusted_income
     if dti > 100:
         return 100.0
-    return round(dti, 2)
+    return _rounded_percentage(dti)
 
-REVOLVING_TYPES = ("credit_card", "store_card", "overdraft")
+
+def _rounded_percentage(value: Decimal) -> float:
+    return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
 
 
 def calculate_overall_utilisation(accounts: list) -> dict:
@@ -73,8 +78,8 @@ def calculate_overall_utilisation(accounts: list) -> dict:
     if not accounts:
         return {"utilisation": None, "over_limit_accounts": 0}
 
-    total_balance = 0.0
-    total_limit = 0.0
+    total_balance = Decimal(0)
+    total_limit = Decimal(0)
     over_limit = 0
     revolving = 0
     invalid = 0
@@ -94,18 +99,16 @@ def calculate_overall_utilisation(accounts: list) -> dict:
             balance = 0
         if balance > limit:
             over_limit += 1
-        total_balance += balance
-        total_limit += limit
+        total_balance += Decimal(str(balance))
+        total_limit += Decimal(str(limit))
 
     if revolving > 0 and invalid == revolving:
         raise ValueError("no revolving account has a valid limit")
     if total_limit == 0:
         return {"utilisation": None, "over_limit_accounts": over_limit}
 
-    utilisation = total_balance / total_limit * 100
-    if utilisation > 100:
-        utilisation = 100.0
-    return {"utilisation": round(utilisation, 2),
+    utilisation = min(total_balance * 100 / total_limit, Decimal(100))
+    return {"utilisation": _rounded_percentage(utilisation),
             "over_limit_accounts": over_limit}
 
 def evaluate_payment_history(payment_records: list) -> dict:
@@ -195,7 +198,8 @@ def analyse_card_utilisation(cards: list) -> dict:
         balance = card["balance"]
         if balance < 0:
             balance = 0
-        pct = round(balance / limit * 100, 2)
+        # Compare before rounding so even a penny over the limit is counted.
+        pct = Decimal(str(balance)) * 100 / Decimal(str(limit))
         valid += 1
 
         if pct > 100:
@@ -210,6 +214,8 @@ def analyse_card_utilisation(cards: list) -> dict:
 
     if valid == 1 and result["highest_pct"] > 90:
         result["single_card_maxed"] = True
+    if valid:
+        result["highest_pct"] = _rounded_percentage(result["highest_pct"])
     return result
 
 
@@ -331,7 +337,7 @@ def calculate_recent_credit_activity(searches: list, accounts: list,
     return result
 
 CARD_TYPES = ("credit_card", "store_card")
-DATA_ERRORS = (ValueError, KeyError, TypeError)
+DATA_ERRORS = (ValueError, KeyError, TypeError, AttributeError, DecimalException)
 
 
 def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
@@ -345,7 +351,7 @@ def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
                "delinquency": None, "negative_records": None}
 
     if applicant.monthly_income is None:
-       issues.append("income missing")
+        issues.append("income missing")
     else:
         try:
             profile["dti"] = calculate_dti(
@@ -360,13 +366,17 @@ def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
         issues.append("accounts missing")
     else:
         try:
+            overall = calculate_overall_utilisation(accounts)
+            check_account_details(accounts, _to_date(today), getattr(applicant, "credit_limit", None))
             cards = [a for a in accounts if a.get("type") in CARD_TYPES]
             account_metrics = {
-                "overall_utilisation": calculate_overall_utilisation(accounts),
+                "overall_utilisation": overall,
                 "card_utilisation": analyse_card_utilisation(cards),
                 "credit_history_age": calculate_credit_history_age(accounts,
                                                                    today)}
             profile.update(account_metrics)
+            if profile["overall_utilisation"]["utilisation"] is None:
+                issues.append("accounts: no usable revolving credit for utilisation")
         except DATA_ERRORS as error:
             issues.append(f"accounts: {error}")
         try:
@@ -384,6 +394,8 @@ def build_metrics_profile(applicant: CreditApplicant, today: date) -> dict:
                 "payment_history": evaluate_payment_history(records),
                 "delinquency": detect_delinquency_patterns(records)}
             profile.update(payment_metrics)
+            if profile["payment_history"]["consistency_score"] is None:
+                issues.append("payment records: no payments due in the scoring period")
         except DATA_ERRORS as error:
             issues.append(f"payment records: {error}")
 
