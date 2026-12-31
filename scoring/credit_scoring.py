@@ -178,15 +178,19 @@ def apply_weighting_profile(metrics_profile: dict,
         "Conservative": {"payment_history": 0.40, "dti": 0.35, "utilisation": 0.25},
         "High Risk": {"payment_history": 0.60, "dti": 0.25, "utilisation": 0.15},
     }
-    if profile_name not in weights_by_profile:
+    if not isinstance(profile_name, str) or profile_name not in weights_by_profile:
         raise ValueError(f"Unknown weighting profile: {profile_name}")
 
-    payment_score = metrics_profile["payment_history"]["consistency_score"]
-    if payment_score is None:
+    if not isinstance(metrics_profile, dict):
+        raise ValueError("metrics_profile must be a dictionary")
+    payments = metrics_profile.get("payment_history")
+    if not isinstance(payments, dict) or payments.get("consistency_score") is None:
         raise ValueError("Insufficient payment history")
 
-    dti = metrics_profile["dti"]
-    utilisation = metrics_profile["overall_utilisation"]["utilisation"]
+    payment_score = payments["consistency_score"]
+    dti = metrics_profile.get("dti")
+    usage = metrics_profile.get("overall_utilisation")
+    utilisation = usage.get("utilisation") if isinstance(usage, dict) else None
     raw_metrics = {
         "payment_history": payment_score,
         "dti": dti,

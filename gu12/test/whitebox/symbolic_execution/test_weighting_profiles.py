@@ -39,3 +39,14 @@ class TestSymbolicWeightingProfiles(unittest.TestCase):
                 result = apply_weighting_profile(metrics, profile)
                 self.assertEqual(result["score"], expected)
                 self.assertEqual(result["profile"], profile)
+
+    def test_invalid_containers_before_range_checks(self):
+        history = {"consistency_score": 90}
+        for path, metrics, reason in (
+            ("P1a", None, "metrics_profile"),
+            ("P2a", {"payment_history": None}, "payment history"),
+            ("P5a", {"payment_history": history, "dti": 60, "overall_utilisation": None},
+             "utilisation"),
+        ):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, reason):
+                apply_weighting_profile(metrics, "Conservative")
