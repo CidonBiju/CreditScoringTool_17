@@ -29,8 +29,12 @@ class PayoffConcolic(unittest.TestCase):
     def test_negate_positive_balance_and_restore_seed(self):
         person = applicant(card("C1", 400, 600), card("B", 200, 400))
         self.assertEqual(simulate_card_payoff(person, "C1")["change"], 56)
-        # Keep the same file and toggle only the selected account's balance.
+        # First violate the total, then restore consistency to reach the zero path.
         person.accounts[0]["balance"] = 0
+        with self.assertRaisesRegex(ValueError, "total card balance"):
+            simulate_card_payoff(person, "C1")
+        person.card_balance = 200
         self.assertEqual(simulate_card_payoff(person, "C1")["change"], 0)
+        person.card_balance = 600
         person.accounts[0]["balance"] = 400
         self.assertEqual(simulate_card_payoff(person, "C1")["change"], 56)

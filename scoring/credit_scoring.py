@@ -53,6 +53,7 @@ def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
 
     Match a unique ID ignoring case and surrounding spaces. Keep the limit
     open and scale the reported monthly minimum by the debt left unpaid.
+    The reported debt must match the open credit cards to the penny.
     Both scores use the default profile and caps. No records are saved.
 
     Return integer current_score, simulated_score and signed change.
@@ -79,21 +80,30 @@ def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
 
     balance, limit = card.get("balance"), card.get("limit")
     total, minimum = applicant.card_balance, applicant.card_min_payment
-    for amount in (balance, limit, total, minimum):
+    balances = [item.get("balance") for item in applicant.accounts
+                if item.get("type") == "credit_card" and item.get("status") == "open"]
+    for amount in (limit, total, minimum, *balances):
         if type(amount) not in (int, float) or not isfinite(amount) or amount < 0:
             raise ValueError("Card amounts must be finite non-negative numbers")
-    if limit == 0 or balance > total:
-        raise ValueError("Check the credit limit and total card balance")
+    if limit == 0:
+        raise ValueError("Check the credit limit")
+
+    # Compare monetary amounts at penny precision, including totals such as 0.1 + 0.2.
+    reported = round(Decimal(str(total)), 2)
+    combined = sum(Decimal(str(value)) for value in balances)
+    if reported != round(combined, 2):
+        raise ValueError("The total card balance must match the open credit cards")
 
     current = recalculate_score(applicant)["score"]
     simulated = current
-    if balance > 0:
+    payoff = round(Decimal(str(balance)), 2)
+    if payoff > 0:
         projected = deepcopy(applicant)
         projected.accounts[selected]["balance"] = 0
         # The file stores a single minimum across cards. Estimate it to the penny.
-        remaining = Decimal(str(total)) - Decimal(str(balance))
+        remaining = reported - payoff
         projected.card_balance = float(remaining)
-        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / Decimal(str(total)), 2))
+        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / reported, 2))
         simulated = recalculate_score(projected)["score"]
     return {"current_score": current, "simulated_score": simulated, "change": simulated - current}
 

@@ -22,9 +22,13 @@ class PayoffPaths(unittest.TestCase):
                 simulate_card_payoff(person, key)
 
     def test_p6_to_p8_amounts_and_score_prerequisites(self):
+        # P7a reaches the zero-limit exit before reconciliation (P7b).
+        zero_limit = applicant(card("C1", 600, 0))
+        with self.assertRaisesRegex(ValueError, "credit limit"):
+            simulate_card_payoff(zero_limit, "C1")
         for path, field, value, reason in (
             ("P6", "card_min_payment", -0.01, "non-negative"),
-            ("P7", "card_balance", 599.99, "total card balance"),
+            ("P7b", "card_balance", 599.99, "total card balance"),
             ("P8", "payment_records", [], "payment history"),
         ):
             person = applicant()

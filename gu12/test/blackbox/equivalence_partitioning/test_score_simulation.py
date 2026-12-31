@@ -60,3 +60,26 @@ class PayoffPartitions(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     simulate_card_payoff(person, "C1")
                 self.assertEqual(vars(person), before)
+
+    def test_reject_inconsistent_totals_even_when_selected_card_fits(self):
+        person = applicant(card("A", 400, 600), card("B", 200, 400))
+        for total in (400, 599.99, 600.01, 800):
+            person.card_balance = total
+            before = deepcopy(vars(person))
+            with self.subTest(total=total):
+                with self.assertRaisesRegex(ValueError, "total card balance"):
+                    simulate_card_payoff(person, "A")
+                self.assertEqual(vars(person), before)
+
+    def test_reconcile_only_open_credit_cards_to_the_penny(self):
+        person = applicant(card("A", 0.10, 600), card("B", 0.20, 400), minimum=0)
+        person.accounts.extend([dict(card("X", 500, 800), status="closed", closed="2024-01-01"),
+                                dict(card("Y", 100, 200), type="loan")])
+        # The sum 0.10 + 0.20 is not represented exactly in binary.
+        expected = simulate_card_payoff(person, "A")
+        person.card_balance = 0.30
+        self.assertEqual(simulate_card_payoff(person, "A"), expected)
+        for invalid in (-1, True, None, float("inf")):
+            person.accounts[1]["balance"] = invalid
+            with self.subTest(balance=invalid), self.assertRaisesRegex(ValueError, "non-negative"):
+                simulate_card_payoff(person, "A")
