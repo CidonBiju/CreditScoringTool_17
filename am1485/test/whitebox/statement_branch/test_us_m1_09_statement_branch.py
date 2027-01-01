@@ -2,12 +2,11 @@ import io
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from ingestion import menu
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, check_account_details
 from ingestion.menu import run_ingestion_menu
 
 
@@ -174,21 +173,164 @@ class TestUSM109StatementBranch(unittest.TestCase):
                 "score_breakdown": {},
                 "cap_flags": [],
             }
+            fake_affordability = {"affordable": True, "reason": "Within budget"}
+            fake_suitability = {"suitable": True, "reason": "Within limit"}
             with (
                 patch("ingestion.menu._load_existing_applicants", return_value=[app]),
                 patch("builtins.input", side_effect=["4", "APP-1001", "5000", "24", "2", "0"]),
                 patch("metrics.financial_metrics.build_metrics_profile", return_value=fake_metrics),
                 patch("scoring.credit_scoring.recalculate_score", return_value=fake_score) as mock_score,
                 patch("scoring.credit_scoring.flag_score_caps", return_value=[]),
-                patch("decision.risk_decision.classify_risk_category", return_value="Low"),
+                patch("decision.risk_decision.classify_risk_category", return_value="Prime"),
                 patch("decision.risk_decision.validate_application", return_value=[]),
                 patch("decision.risk_decision.requires_manual_review", return_value=(False, [])),
+                patch("decision.risk_decision.calculate_max_loan_amount", return_value=10000.0),
+                patch("decision.risk_decision.recommend_interest_rate", return_value=6.5),
+                patch("decision.risk_decision.assess_repayment_affordability", return_value=fake_affordability),
+                patch("decision.risk_decision.assess_loan_request_suitability", return_value=fake_suitability),
+                patch("decision.risk_decision.make_lending_decision", return_value="Approve"),
+                patch("decision.risk_decision.generate_decision_summary", return_value="Approved."),
                 redirect_stdout(buf),
             ):
                 run_ingestion_menu(file_path=path)
             mock_score.assert_called_once_with(app, "High Risk")
             self.assertIn("profile=High Risk", buf.getvalue())
 
+
+class TestCreditApplicantAccountChecks(unittest.TestCase):
+    """Statement and branch tests for check_account_details and CreditApplicant."""
+
+    def test_valid_open_and_closed_accounts_with_matching_limit(self) -> None:
+        today = date(2026, 12, 15)
+        accounts = [
+            {
+                "id": "ACC-1",
+                "type": "credit_card",
+                "status": "open",
+                "balance": 500,
+                "limit": 2000,
+                "opened": "2024-01-10",
+                "closed": None,
+            },
+            {
+                "id": "ACC-2",
+                "type": "loan",
+                "status": "closed",
+                "opened": "2022-05-01",
+                "closed": "2025-05-01",
+            },
+        ]
+        check_account_details(accounts, today, credit_limit=2000)
+
+        applicant = CreditApplicant(
+            applicant_id="APP-1001",
+            name="Alice Smith",
+            age=30,
+            accounts=accounts,
+            score_history=[{"month": "2026-11", "score": 710}],
+        )
+        self.assertEqual(applicant.applicant_id, "APP-1001")
+        self.assertEqual(len(applicant.accounts), 2)
+        self.assertEqual(applicant.score_history[0]["score"], 710)
+
+    def test_non_dict_account_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            check_account_details(["not-a-dict"], date(2026, 12, 15))
+
+    def test_status_and_closed_date_disagreement_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "open", "closed": "2025-01-01"}],
+                date(2026, 12, 15),
+            )
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "closed", "closed": None}],
+                date(2026, 12, 15),
+            )
+
+    def test_future_dates_and_closed_before_opened_raise(self) -> None:
+        today = date(2026, 12, 15)
+        future = (today + timedelta(days=1)).isoformat()
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "open", "opened": future, "balance": 0, "limit": 1000, "type": "credit_card"}],
+                today,
+            )
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "closed", "opened": "2025-06-01", "closed": "2025-01-01"}],
+                today,
+            )
+
+    def test_invalid_revolving_balance_or_limit_raises(self) -> None:
+        today = date(2026, 12, 15)
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "open", "type": "credit_card", "balance": -1, "limit": 1000}],
+                today,
+            )
+        with self.assertRaises(ValueError):
+            check_account_details(
+                [{"status": "open", "type": "overdraft", "balance": 0, "limit": 0}],
+                today,
+            )
+
+    def test_credit_limit_mismatch_and_invalid_type_raise(self) -> None:
+        today = date(2026, 12, 15)
+        accounts = [{"status": "open", "type": "store_card", "balance": 100, "limit": 1000}]
+        with self.assertRaises(ValueError):
+            check_account_details(accounts, today, credit_limit=500)
+        with self.assertRaises(ValueError):
+            check_account_details(accounts, today, credit_limit=True)
+
+    def test_m3_options_5_to_9_error_and_fallback_branches(self) -> None:
+        app = _make_m3_applicant()
+        no_hist = CreditApplicant(applicant_id="APP-1002", name="No History", age=28)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "applicants.txt"
+            buf = io.StringIO()
+            inputs = [
+                # Option 5: blank card_id, then ValueError
+                "5", "APP-1001", "",
+                "5", "APP-1001", "BAD-CARD",
+                # Option 6: invalid months fallback + ValueError
+                "6", "APP-1001", "abc",
+                # Option 7: no history + no alert
+                "7", "APP-1002",
+                "7", "APP-1001",
+                # Option 8: empty list, then ValueError
+                "8",
+                "8", "APP-1001",
+                # Option 9: invalid float fallback + ValueError
+                "9", "APP-1001", "bad_income", "", "", "", "", "",
+                "0",
+            ]
+            side_effects = [
+                [app, no_hist],  # option 5 (blank card_id)
+                [app, no_hist],  # option 5 (ValueError)
+                [app, no_hist],  # option 6 (ValueError)
+                [no_hist],  # option 7 (no history)
+                [app, no_hist],  # option 7 (no alert)
+                [],  # option 8 (empty list)
+                [app, no_hist],  # option 8 (ValueError)
+                [app, no_hist],  # option 9 (ValueError)
+            ]
+            with (
+                patch("ingestion.menu._load_existing_applicants", side_effect=side_effects),
+                patch("scoring.credit_scoring.simulate_card_payoff", side_effect=ValueError("no card")),
+                patch("scoring.credit_scoring.format_score_history", side_effect=ValueError("bad hist")),
+                patch("scoring.credit_scoring.check_score_drop_alert", return_value=""),
+                patch("scoring.credit_scoring.compare_with_age_bracket", side_effect=ValueError("no peers")),
+                patch("scoring.credit_scoring.recalculate_score", side_effect=ValueError("boom")),
+                patch("builtins.input", side_effect=inputs),
+                redirect_stdout(buf),
+            ):
+                run_ingestion_menu(file_path=path)
+            out = buf.getvalue()
+            self.assertIn("Card ID cannot be blank.", out)
+            self.assertIn("No significant score drop alert.", out)
+            self.assertIn("Recalculation failed:", out)
 
 if __name__ == "__main__":
     unittest.main()

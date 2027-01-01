@@ -17,10 +17,10 @@ class TestUSM109ConcolicTesting(unittest.TestCase):
             data_file = Path(tmpdir) / "applicants.txt"
             data_file.write_text("", encoding="utf-8")
 
-            with patch("builtins.input", side_effect=["9", "9", "9"]):
+            with patch("builtins.input", side_effect=["99", "99", "99"]):
                 run_ingestion_menu(file_path=data_file, max_invalid_choices=3)
 
-            with patch("builtins.input", side_effect=["9", "9", "2", "0"]):
+            with patch("builtins.input", side_effect=["99", "99", "2", "0"]):
                 run_ingestion_menu(file_path=data_file, max_invalid_choices=3)
 
     def test_eof_interrupt_and_main_menu_alias(self) -> None:
