@@ -7,10 +7,13 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import date
+from decimal import Decimal, InvalidOperation
+from math import ulp
 from pathlib import Path
 from typing import Optional, Union
 
 from ingestion.applicant_input import (
+    check_card_total,
     create_applicant_profile,
     input_financial_data,
     validate_financial_data,
@@ -22,7 +25,7 @@ from ingestion.applicant_storage import (
     save_applicant_record,
     serialize_applicant,
 )
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, check_account_details
 
 
 def _format_plain_value(value: object, empty_text: str = "none") -> str:
@@ -137,6 +140,7 @@ def _map_accounts_to_model(raw_accounts: list[dict]) -> list[dict]:
         mapped.append(
             {
                 "id": acc_id,
+                "name": acc.get("name", ""),
                 "type": acc_type,
                 "balance": acc.get("balance", acc.get("current_balance", 0.0)),
                 "limit": acc.get("limit", acc.get("credit_limit", 0.0)),
@@ -163,12 +167,31 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
         print(f"Applicant entry cancelled: {exc}")
         return None
 
+    return _save_finances(applicant, financial_data, file_path)
+
+
+def _handle_update_applicant(file_path: Union[str, Path]) -> None:
+    """Append a corrected financial revision, preserving identity and history."""
+    applicant = _handle_find_applicant(file_path)
+    if applicant is None:
+        return
+    print("Re-enter all finances and accounts. Leave payment history empty to keep existing payments.")
+    data = input_financial_data()
+    if _save_finances(applicant, data, file_path, editing=True) is not None:
+        print("Use option 4 to reassess and record the updated Conservative score.")
+
+
+def _save_finances(applicant: CreditApplicant, financial_data: dict,
+                   file_path: Union[str, Path], *, editing: bool = False) -> Optional[CreditApplicant]:
     errors = validate_financial_data(financial_data)
     if errors:
         print("Financial validation failed: " + "; ".join(errors))
         return None
 
     applicant.monthly_income = float(financial_data.get("monthly_income", 0.0))
+    for field in ("monthly_expenses", "total_debt", "credit_limit"):
+        value = financial_data.get(field)
+        setattr(applicant, field, float(value) if value is not None else None)
     income_type_val = financial_data.get("income_type", "salaried")
     applicant.income_type = (
         income_type_val.strip().lower()
@@ -183,14 +206,20 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
     applicant.card_min_payment = float(financial_data.get("card_min_payment", 0.0))
     if isinstance(financial_data.get("accounts"), list):
         applicant.accounts = _map_accounts_to_model(financial_data["accounts"])
-    if isinstance(financial_data.get("payment_records"), list):
+    if financial_data.get("payment_records"):
         applicant.payment_records = [
             str(item).strip().upper() for item in financial_data["payment_records"]
         ]
-    if isinstance(financial_data.get("public_records"), list):
-        applicant.public_records = list(financial_data["public_records"])
-    if isinstance(financial_data.get("searches"), list):
-        applicant.searches = list(financial_data["searches"])
+    if editing:
+        print(f"New details for {applicant.applicant_id}: income £{applicant.monthly_income:.2f}, "
+              f"living expenses £{applicant.monthly_expenses:.2f}, {len(applicant.accounts)} accounts, "
+              f"{len(applicant.payment_records)} payments.")
+        if input("Save these changes? (yes/no): ").strip().lower() not in ("y", "yes"):
+            print("Update cancelled.")
+            return None
+    else:
+        applicant.public_records = list(financial_data.get("public_records") or [])
+        applicant.searches = list(financial_data.get("searches") or [])
 
     try:
         serialized = serialize_applicant(applicant)
@@ -202,7 +231,12 @@ def _handle_add_applicant(file_path: Union[str, Path]) -> Optional[CreditApplica
         print("Error: could not save applicant record.")
         return None
 
-    print(f"Saved applicant {applicant.applicant_id}.")
+    if applicant.card_balance > 0 and not applicant.accounts:
+        print("Warning: missing card details. Matching open cards are required before assessment.")
+    action = "Updated" if editing else "Saved"
+    print(f"{action} applicant {applicant.applicant_id}.")
+    if not applicant.accounts or not applicant.payment_records:
+        print("Use option 10 to complete missing accounts or payment history before assessment.")
     return applicant
 
 
@@ -242,11 +276,16 @@ def _handle_find_applicant(file_path: Union[str, Path]) -> Optional[CreditApplic
                 f"card_min=£{app.card_min_payment:.2f}, accounts={len(accounts)}, "
                 f"payments={payments})"
             )
+            for label, amount in (("Living expenses", app.monthly_expenses),
+                                  ("Total outstanding debt", app.total_debt),
+                                  ("Revolving credit limit", app.credit_limit)):
+                print(label, "not recorded" if amount is None else f"£{amount:.2f}")
             for acc in accounts:
                 if isinstance(acc, dict):
                     print(
                         f"  - {acc.get('id', 'ACC')}: {acc.get('type', 'account')} | "
-                        f"bal=£{acc.get('balance', 0)} | lim=£{acc.get('limit', 0)} | "
+                        f"name={acc.get('name', '')} | bal=£{acc.get('balance', 0)} | "
+                        f"lim=£{acc.get('limit', 0)} | "
                         f"status={acc.get('status', 'unknown')} | "
                         f"opened={acc.get('opened')} | closed={acc.get('closed')}"
                     )
@@ -260,15 +299,25 @@ def _prompt_optional_loan_request() -> dict:
     raw_amount = input("Requested loan amount (£, default 5000): ").strip()
     raw_term = input("Loan term in months (default 24): ").strip()
 
+    if "_" in raw_amount or "_" in raw_term:
+        raise ValueError("Use digits without underscores for amounts and terms.")
     try:
-        amount = float(raw_amount) if raw_amount else 5000.0
-    except ValueError:
-        amount = 5000.0
+        entered = Decimal(raw_amount or "5000")
+        if not entered.is_finite() or entered < Decimal("0.01") or entered != round(entered, 2):
+            raise ValueError("Enter a positive loan amount in whole pennies.")
+        amount = float(entered)
+        # Downstream decisions use floats. Adjacent pennies must stay distinct.
+        if Decimal(str(amount)) != entered or ulp(amount) > 0.01:
+            raise ValueError("Loan amount cannot be represented accurately.")
+    except InvalidOperation as exc:
+        raise ValueError("Enter a valid loan amount.") from exc
 
     try:
-        term_months = int(raw_term) if raw_term else 24
-    except ValueError:
-        term_months = 24
+        term_months = int(raw_term or "24")
+    except ValueError as exc:
+        raise ValueError("Enter a whole number of months.") from exc
+    if term_months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
 
     return {
         "amount": amount,
@@ -277,26 +326,56 @@ def _prompt_optional_loan_request() -> dict:
     }
 
 
+def _record_monthly_score(applicant: CreditApplicant, score: int, today: date,
+                          file_path: Union[str, Path]) -> None:
+    """Append a revision only when the current month's final score changes."""
+    from scoring.credit_scoring import format_score_history
+
+    month = today.strftime("%Y-%m")
+    entries = applicant.score_history
+    try:
+        # Use the chart's validation rules for dates, ordering and score bounds.
+        format_score_history(entries)
+    except ValueError:
+        print("Warning: could not save score history because an entry is malformed.")
+        return
+    history = [{"month": month, "score": score}]
+    history.extend(row for row in entries if row["month"] != month)
+    if history == entries:
+        return
+
+    applicant.score_history = history
+    if not save_applicant_record(serialize_applicant(applicant), file_path):
+        applicant.score_history = entries
+        print("Warning: could not save score history.")
+
+
 def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
-    query = input("Enter applicant ID to assess: ").strip().upper()
-    if not query:
-        print("Applicant ID cannot be blank.")
-        return
-
-    applicants = _load_existing_applicants(file_path)
-    applicant = next(
-        (app for app in applicants if app.applicant_id.strip().upper() == query),
-        None,
-    )
+    applicant = _find_applicant_by_id(file_path, "Enter applicant ID to assess: ")
     if applicant is None:
-        print(f"Applicant '{query}' not found.")
         return
 
-    loan_request = _prompt_optional_loan_request()
-    profile_name = _prompt_scoring_profile()
     today = date.today()
+    try:
+        check_account_details(applicant.accounts, today, applicant.credit_limit)
+        check_card_total(applicant.card_balance, applicant.accounts)
+        if applicant.monthly_expenses is None:
+            raise ValueError("Living expenses are missing or invalid.")
+    except ValueError as exc:
+        print(f"Financial validation failed: {exc} Use option 10 to update this record.")
+        return
 
-    from metrics.financial_metrics import build_metrics_profile
+    try:
+        loan_request = _prompt_optional_loan_request()
+        profile_name = _prompt_scoring_profile()
+    except ValueError as exc:
+        print(f"Loan request validation errors: {exc}")
+        return
+    except (EOFError, KeyboardInterrupt):
+        print("Assessment cancelled.")
+        return
+
+    from metrics.financial_metrics import build_metrics_profile, monthly_debt_payments
     from scoring.credit_scoring import (
         flag_score_caps,
         generate_score_summary,
@@ -305,8 +384,9 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
     )
     from decision.risk_decision import (
         assess_loan_request_suitability,
-        assess_repayment_affordability,
+        assess_monthly_budget,
         calculate_max_loan_amount,
+        calculate_monthly_repayment,
         classify_risk_category,
         generate_decision_summary,
         make_lending_decision,
@@ -370,7 +450,7 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
     try:
         score_result = recalculate_score(applicant, profile_name)
     except Exception as exc:
-        print(f"Scoring failed: {exc}")
+        print(f"Scoring failed: {exc}. Use option 10 to update this record.")
         return
 
     score = score_result["score"]
@@ -399,17 +479,16 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         return
 
     validation_errors = validate_application(score, loan_request)
+    if validation_errors:
+        print("Loan request validation errors: " + "; ".join(validation_errors))
+        return
     manual_review = requires_manual_review(score, risk_category, metrics, loan_request)
 
     print("\n--- Risk & Decision ---")
     print(f"Risk category: {risk_category}")
-    if validation_errors:
-        print("Loan request validation errors: " + "; ".join(validation_errors))
-
-    existing_commitments = (
-        float(applicant.housing_payment or 0.0)
-        + float(applicant.loan_payments or 0.0)
-        + float(applicant.card_min_payment or 0.0)
+    existing_commitments = monthly_debt_payments(
+        applicant.housing_payment, applicant.loan_payments,
+        applicant.card_balance, applicant.card_min_payment,
     )
     monthly_income = float(applicant.monthly_income or 0.0)
     dti_val = metrics.get("dti")
@@ -419,9 +498,11 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         rate = recommend_interest_rate(
             risk_category, loan_request["amount"], loan_request["term_months"]
         )
-        monthly_repayment = loan_request["amount"] / loan_request["term_months"]
-        affordability = assess_repayment_affordability(
-            monthly_repayment, monthly_income, existing_commitments
+        monthly_repayment = calculate_monthly_repayment(
+            loan_request["amount"], rate, loan_request["term_months"]
+        )
+        affordability = assess_monthly_budget(
+            monthly_repayment, monthly_income, existing_commitments, applicant.monthly_expenses
         )
         suitability = assess_loan_request_suitability(
             loan_request["amount"], max_loan, affordability
@@ -443,7 +524,11 @@ def _handle_assess_applicant(file_path: Union[str, Path]) -> None:
         }
         try:
             summary = generate_decision_summary(decision, loan_terms, reasons)
+            if score_result["profile"] == "Conservative":
+                _record_monthly_score(applicant, score, today, file_path)
             print(summary)
+            if decision == "APPROVE":
+                print(f"Monthly repayment: GBP {monthly_repayment:,.2f}")
         except ValueError:
             print(f"Decision: {decision}")
             print(f"Max loan: £{max_loan:.2f} | Indicative rate: {rate:.2f}%")
@@ -615,6 +700,19 @@ def _handle_recalculate_after_update(file_path: Union[str, Path]) -> None:
     from scoring.credit_scoring import recalculate_score
 
     try:
+        # DTI uses the aggregate balance, but utilisation uses individual cards.
+        if updated.card_balance != applicant.card_balance:
+            cards = [account for account in updated.accounts
+                     if account.get("type") == "credit_card" and account.get("status") == "open"]
+            if len(cards) > 1 and updated.card_balance != 0:
+                raise ValueError("Cannot split a new balance across multiple open cards. "
+                                 "Use option 5 to preview a specific payoff.")
+            for card in cards:
+                card["balance"] = updated.card_balance
+            if updated.card_balance == 0:
+                updated.card_min_payment = 0.0
+        check_account_details(updated.accounts, date.today(), updated.credit_limit)
+        check_card_total(updated.card_balance, updated.accounts)
         result = recalculate_score(updated, profile_name)
     except Exception as exc:
         print(f"Recalculation failed: {exc}")
@@ -636,6 +734,18 @@ def run_ingestion_menu(
     max_invalid_choices: int = 10,
 ) -> None:
     """US-M1-09: Run the interactive Module 1 CLI menu loop."""
+    handlers = {
+        "1": _handle_add_applicant,
+        "2": _handle_list_applicants,
+        "3": _handle_find_applicant,
+        "4": _handle_assess_applicant,
+        "5": _handle_simulate_card_payoff,
+        "6": _handle_view_score_history,
+        "7": _handle_score_drop_alert,
+        "8": _handle_peer_comparison,
+        "9": _handle_recalculate_after_update,
+        "10": _handle_update_applicant,
+    }
     invalid_choices = 0
 
     while True:
@@ -648,7 +758,8 @@ def run_ingestion_menu(
         print("6. View score history")
         print("7. Check score drop alerts")
         print("8. Compare with age bracket")
-        print("9. Recalculate score after financial update")
+        print("9. Recalculate score after financial update (preview only)")
+        print("10. Update financial details and accounts (save changes)")
         print("0. Exit")
 
         try:
@@ -660,39 +771,22 @@ def run_ingestion_menu(
         if choice in ("0", "q", "quit", "exit"):
             print("Goodbye.")
             break
-        if choice == "1":
-            _handle_add_applicant(file_path)
-            invalid_choices = 0
-        elif choice == "2":
-            _handle_list_applicants(file_path)
-            invalid_choices = 0
-        elif choice == "3":
-            _handle_find_applicant(file_path)
-            invalid_choices = 0
-        elif choice == "4":
-            _handle_assess_applicant(file_path)
-            invalid_choices = 0
-        elif choice == "5":
-            _handle_simulate_card_payoff(file_path)
-            invalid_choices = 0
-        elif choice == "6":
-            _handle_view_score_history(file_path)
-            invalid_choices = 0
-        elif choice == "7":
-            _handle_score_drop_alert(file_path)
-            invalid_choices = 0
-        elif choice == "8":
-            _handle_peer_comparison(file_path)
-            invalid_choices = 0
-        elif choice == "9":
-            _handle_recalculate_after_update(file_path)
-            invalid_choices = 0
-        else:
+        handler = handlers.get(choice)
+        if handler is None:
             invalid_choices += 1
             print(f"Invalid option '{choice}'.")
             if invalid_choices >= max_invalid_choices:
                 print("Too many invalid choices; returning.")
                 break
+            continue
+
+        invalid_choices = 0
+        try:
+            handler(file_path)
+        except (EOFError, KeyboardInterrupt):
+            print("Operation cancelled.")
+        except ValueError as exc:
+            print(f"Operation cancelled: {exc}")
 
 
 def run_main_menu(

@@ -48,8 +48,13 @@ Alternatively, right-click `main.py` in PyCharm, select **Run 'main'** and enter
 | 1 | Add an applicant, finances, accounts and payment records. |
 | 2 | List the latest saved applicants. |
 | 3 | Find an applicant by ID. |
-| 4 | Assess an applicant for a specified loan amount and term. |
-| 5 | Update financial details and accounts, then confirm or cancel the revision. |
+| 4 | Assess a loan using Conservative (Enter or 1) or High Risk (2). |
+| 5 | Preview a card payoff using the account ID shown by option 3. |
+| 6 | View up to 12 months of saved scores. |
+| 7 | Check for a drop of more than 20 points between consecutive months. |
+| 8 | Compare the applicant’s score with their age bracket. |
+| 9 | Preview a recalculated score without saving. With multiple open cards, keep the existing balance or enter zero to clear them all. |
+| 10 | Update financial details and accounts, then confirm or cancel the revision. Use option 4 to reassess. |
 | 0 | Exit the application. |
 
 ## Worked example
@@ -75,9 +80,9 @@ Type `done` at the next account name. Enter `ON_TIME` at each of the first five 
 
 | Check | Action | Expected and observed result |
 | --- | --- | --- |
-| Approval | Choose **4**, enter `APP-9001` and press Enter twice for £5,000 over 24 months. | **APPROVE** · Prime · 817 · 5.00% annual interest · £219.36 per month |
-| Rejection | Choose **4** again for the same ID. Enter `21000` and `24`. | **REJECT** · Prime · 817. The score stays the same as the request changes. |
-| Referral | Choose **5** for the same ID. Repeat the finances and accounts above. Enter four `ON_TIME` payments, then `MISSED`, then `done`. Confirm with `yes`. Repeat **4** with the defaults. | **REFER** · High Risk · raw score 773 capped at 599 because of the missed payment |
+| Approval | Choose **4**, enter `APP-9001` and press Enter three times for £5,000 over 24 months with Conservative. | **APPROVE** · Prime · 817 · 5.00% annual interest · £219.36 per month |
+| Rejection | Choose **4** again for the same ID. Enter `21000` and `24`, then press Enter for Conservative. | **REJECT** · Prime · 817. The score stays the same as the request changes. |
+| Referral | Choose **10** for the same ID. Repeat the finances and accounts above. Enter four `ON_TIME` payments, then `MISSED`, then `done`. Confirm with `yes`. Repeat **4** with the defaults. | **REFER** · High Risk · raw score 773 capped at 599 because of the missed payment |
 
 **Checking the approval by hand.** Monthly commitments are £270 + £0 + £30 = £300, giving a debt-to-income ratio (DTI) of 10%. The cards use £100 of £1,000, also 10%. Five on-time payments give 100% payment consistency. The Conservative score is 575 + 110 + 77 + 55 = **817**.
 
@@ -85,10 +90,10 @@ Type `done` at the next account name. Enter `ON_TIME` at each of the first five 
 
 - **Input and storage.** The menu builds a `CreditApplicant`. The application appends one JSON object per line to `data/applicants.txt` and loads the latest readable revision per ID. Use fictional records only. The file is plain text.
 - **Metrics.** Housing, loans and card payments count once. Enter other living expenses separately. For a positive card balance with a zero minimum, the calculation uses 3% of the balance. The payment counted cannot exceed the balance.
-- **Scoring.** Option **4** uses the Conservative profile. A missed or defaulted payment or a public record of severity 3–4 can cap the score at 599. The menu records one final score per calendar month. A changed score replaces that month’s value in the latest revision.
+- **Scoring.** Option **4** defaults to Conservative. A missed or defaulted payment or a public record of severity 3–4 can cap the score at 599. Only completed Conservative assessments record a final score in monthly history. High Risk assessments and previews leave history unchanged. A changed score replaces that month’s value in the latest revision.
 - **Decision.** The tool includes interest in equal monthly instalments. Existing commitments plus the proposed repayment must be below 40% of monthly income, with money left after living expenses. Loan limits also apply. A manual review takes priority.
 
-The **High Risk** risk category in the example is separate from the **High Risk** weighting profile. Profile selection, payoff simulation, history charts, drop alerts and peer comparisons are available through the scoring code and tests. The menu uses `Standard` as an alias for Conservative. Public records and searches can be supplied through the data model.
+The **High Risk** risk category in the example is separate from the **High Risk** weighting profile. The menu uses `Standard` as an alias for Conservative. Public records and searches can be supplied through the data model.
 
 ### Scoring demonstrations
 
@@ -178,7 +183,7 @@ The application starts in `main()`, which calls `run_main_menu()` and then `run_
 | [`ingestion/applicant_input.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/ingestion/applicant_input.py) | `_prompt_amount`, `_prompt_iso_date`, `_prompt_choice`, `_prompt_payment_records`, `_parse_iso_date_strict`, `_validate_non_negative_number`, `check_card_total` |
 | [`ingestion/applicant_storage.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/ingestion/applicant_storage.py) | `_safe_str`, `_safe_int`, `_safe_float`, `_optional_amount`, `_serialize_accounts` |
 | [`ingestion/credit_applicant.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/ingestion/credit_applicant.py) | `check_account_details`, `CreditApplicant.__init__` |
-| [`ingestion/menu.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/ingestion/menu.py) | `_format_plain_value`, `_pick_metric`, `_load_existing_applicants`, `_map_accounts_to_model`, `_handle_add_applicant`, `_handle_update_applicant`, `_save_finances`, `_handle_list_applicants`, `_handle_find_applicant`, `_prompt_optional_loan_request`, `_record_monthly_score`, `_handle_assess_applicant`, `run_main_menu` |
+| [`ingestion/menu.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/ingestion/menu.py) | `_format_plain_value`, `_pick_metric`, `_load_existing_applicants`, `_find_applicant_by_id`, `_prompt_scoring_profile`, `_prompt_optional_float`, `_map_accounts_to_model`, `_handle_add_applicant`, `_handle_update_applicant`, `_save_finances`, `_handle_list_applicants`, `_handle_find_applicant`, `_prompt_optional_loan_request`, `_record_monthly_score`, `_handle_assess_applicant`, `_handle_simulate_card_payoff`, `_handle_view_score_history`, `_handle_score_drop_alert`, `_handle_peer_comparison`, `_handle_recalculate_after_update`, `run_main_menu` |
 | [`metrics/financial_metrics.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/metrics/financial_metrics.py) | `_to_date`, `_months_between`, `monthly_debt_payments`, `_rounded_percentage` |
 | [`decision/risk_decision.py`](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/decision/risk_decision.py) | `calculate_monthly_repayment`, `assess_monthly_budget` |
 
@@ -399,5 +404,5 @@ Use the linked tests for individual inputs and assertions. For symbolic and conc
 | --- | --- |
 | PyCharm cannot import a package or discovers zero tests | Open the extracted directory containing `main.py`. Check the interpreter and working directory, keep the package names intact and use `-t .` for a selected suite. |
 | Applicant cannot be saved or found | Use a writable extraction. Check the ID and the active copy of `data/applicants.txt`. To repeat the example from scratch, use a fresh extraction. |
-| An applicant is saved with a warning or cannot be assessed | Use **5** to supply missing living expenses, itemised accounts or payment history. Check that revolving limits and open credit card balances match their respective totals. Re-enter all accounts. Blank payment history keeps the previous entries. |
+| An applicant is saved with a warning or cannot be assessed | Use **10** to supply missing living expenses, itemised accounts or payment history. Check that revolving limits and open credit card balances match their respective totals. Re-enter all accounts. Blank payment history keeps the previous entries. |
 | The coverage command reports a missing module | Check the selected Python environment. Run the `unittest` commands independently or use PyCharm’s **Run with Coverage** on a unittest configuration if available. |
