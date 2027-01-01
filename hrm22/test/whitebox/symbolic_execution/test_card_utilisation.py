@@ -51,7 +51,7 @@ PATHS = [
 
 
 class TestCardUtilisationSymbolic(unittest.TestCase):
-    """Symbolic execution tests for analyse_card_utilisation (US-M2-05)."""
+
 
     # Symbolic execution: every feasible path returns the expected result
     def test_paths(self):

@@ -43,7 +43,7 @@ ERROR_ITERATIONS = [
 
 
 class TestOverallUtilisationConcolic(unittest.TestCase):
-    """Concolic tests for calculate_overall_utilisation (US-M2-02)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

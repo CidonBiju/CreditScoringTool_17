@@ -10,8 +10,6 @@ def card(card_id, balance, limit, status="open"):
 
 
 class TestCardUtilisationLoop(unittest.TestCase):
-    """Simple loop tests for the cards loop in analyse_card_utilisation
-    (US-M2-05)."""
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

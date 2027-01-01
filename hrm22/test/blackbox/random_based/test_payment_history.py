@@ -10,11 +10,7 @@ CODES = ["ON_TIME", "LATE_30", "LATE_60", "LATE_90", "MISSED", "DEFAULT",
 
 
 class TestPaymentHistoryRandom(unittest.TestCase):
-    """Random tests for evaluate_payment_history (US-M2-03).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

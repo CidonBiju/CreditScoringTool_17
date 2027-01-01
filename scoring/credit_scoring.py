@@ -7,6 +7,7 @@ credit score (300 to 850).
 """
 
 from bisect import bisect_right
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from math import isfinite
@@ -14,6 +15,7 @@ from operator import itemgetter
 from re import fullmatch
 
 from ingestion.credit_applicant import CreditApplicant
+from metrics.financial_metrics import build_metrics_profile
 
 
 def rank_score_factors(score_breakdown: dict) -> dict:
@@ -47,16 +49,63 @@ def rank_score_factors(score_breakdown: dict) -> dict:
 
 
 def simulate_card_payoff(applicant: CreditApplicant, card_id: str) -> dict:
-    """US-M3-02: Show how the score would change if one card was paid off.
+    """US-M3-02: Estimate the effect of paying off one open credit card.
 
-    Args:
-        applicant: The applicant to simulate for.
-        card_id: ID of the credit card to pay off.
+    Match a unique ID ignoring case and surrounding spaces. Keep the limit
+    open and scale the reported monthly minimum by the debt left unpaid.
+    The reported debt must match the open credit cards to the penny.
+    Both scores use the default profile and caps. No records are saved.
 
-    Returns:
-        {"current_score": int, "simulated_score": int, "change": int}
+    Return integer current_score, simulated_score and signed change.
+    Raise ValueError for invalid requests or insufficient scoring data.
     """
-    raise NotImplementedError
+    if not isinstance(applicant, CreditApplicant) or not isinstance(applicant.accounts, list):
+        raise ValueError("Expected an applicant with a list of accounts")
+    if not isinstance(card_id, str) or not card_id.strip():
+        raise ValueError("A non-blank card ID is required")
+
+    wanted = card_id.strip().casefold()
+    matches = []
+    for index, account in enumerate(applicant.accounts):
+        if not isinstance(account, dict) or not isinstance(account.get("id"), str):
+            raise ValueError("Each account needs a text ID")
+        if account["id"].strip().casefold() == wanted:
+            matches.append(index)
+    if len(matches) != 1:
+        raise ValueError("Card ID must identify exactly one account")
+    selected = matches[0]
+    card = applicant.accounts[selected]
+    if card.get("type") != "credit_card" or card.get("status") != "open":
+        raise ValueError("Select an open credit card")
+
+    balance, limit = card.get("balance"), card.get("limit")
+    total, minimum = applicant.card_balance, applicant.card_min_payment
+    balances = [item.get("balance") for item in applicant.accounts
+                if item.get("type") == "credit_card" and item.get("status") == "open"]
+    for amount in (limit, total, minimum, *balances):
+        if type(amount) not in (int, float) or not isfinite(amount) or amount < 0:
+            raise ValueError("Card amounts must be finite non-negative numbers")
+    if limit == 0:
+        raise ValueError("Check the credit limit")
+
+    # Compare monetary amounts at penny precision, including totals such as 0.1 + 0.2.
+    reported = round(Decimal(str(total)), 2)
+    combined = sum(Decimal(str(value)) for value in balances)
+    if reported != round(combined, 2):
+        raise ValueError("The total card balance must match the open credit cards")
+
+    current = recalculate_score(applicant)["score"]
+    simulated = current
+    payoff = round(Decimal(str(balance)), 2)
+    if payoff > 0:
+        projected = deepcopy(applicant)
+        projected.accounts[selected]["balance"] = 0
+        # The file stores a single minimum across cards. Estimate it to the penny.
+        remaining = reported - payoff
+        projected.card_balance = float(remaining)
+        projected.card_min_payment = float(round(Decimal(str(minimum)) * remaining / reported, 2))
+        simulated = recalculate_score(projected)["score"]
+    return {"current_score": current, "simulated_score": simulated, "change": simulated - current}
 
 
 def format_score_history(score_history: list, months: int = 12) -> str:
@@ -129,15 +178,19 @@ def apply_weighting_profile(metrics_profile: dict,
         "Conservative": {"payment_history": 0.40, "dti": 0.35, "utilisation": 0.25},
         "High Risk": {"payment_history": 0.60, "dti": 0.25, "utilisation": 0.15},
     }
-    if profile_name not in weights_by_profile:
+    if not isinstance(profile_name, str) or profile_name not in weights_by_profile:
         raise ValueError(f"Unknown weighting profile: {profile_name}")
 
-    payment_score = metrics_profile["payment_history"]["consistency_score"]
-    if payment_score is None:
+    if not isinstance(metrics_profile, dict):
+        raise ValueError("metrics_profile must be a dictionary")
+    payments = metrics_profile.get("payment_history")
+    if not isinstance(payments, dict) or payments.get("consistency_score") is None:
         raise ValueError("Insufficient payment history")
 
-    dti = metrics_profile["dti"]
-    utilisation = metrics_profile["overall_utilisation"]["utilisation"]
+    payment_score = payments["consistency_score"]
+    dti = metrics_profile.get("dti")
+    usage = metrics_profile.get("overall_utilisation")
+    utilisation = usage.get("utilisation") if isinstance(usage, dict) else None
     raw_metrics = {
         "payment_history": payment_score,
         "dti": dti,
@@ -272,31 +325,89 @@ def compare_with_age_bracket(score: int, age: int,
             "difference": float(score - average)}
 
 
-def flag_score_caps(metrics_profile: dict, score: int) -> list:
-    """US-M3-07: Flag when the score was capped by a severe negative metric.
+# The coursework risk model treats scores below 600 as high risk.
+SEVERE_SCORE_CAP = 599
 
-    Args:
-        metrics_profile: The profile from build_metrics_profile().
-        score: The score before any caps.
 
-    Returns:
-        A list of flag messages explaining each cap applied.
+def flag_score_caps(metrics_profile: dict, score: int) -> list[str]:
+    """US-M3-07: Explain a cap on a pre-cap score from 300 to 850.
+
+    Return one message per applicable cause, payment first. The caller
+    uses SEVERE_SCORE_CAP when the list is non-empty. Neither the profile
+    nor the original score is changed. Invalid or missing inputs raise ValueError.
     """
-    raise NotImplementedError
+    if type(score) is not int or not 300 <= score <= 850:
+        raise ValueError("score must be an integer from 300 to 850")
+    if not isinstance(metrics_profile, dict):
+        raise ValueError("metrics_profile must be a dictionary")
+
+    payments = metrics_profile.get("payment_history")
+    if not isinstance(payments, dict):
+        raise ValueError("Missing or invalid payment_history")
+    events = payments.get("severe_events")
+    if type(events) is not int or events < 0:
+        raise ValueError("severe_events must be a non-negative integer")
+
+    records = metrics_profile.get("negative_records")
+    if not isinstance(records, dict):
+        raise ValueError("Missing or invalid negative_records")
+    severity = records.get("max_severity")
+    if type(severity) is not int or not 0 <= severity <= 4:
+        raise ValueError("max_severity must be an integer from 0 to 4")
+
+    if score <= SEVERE_SCORE_CAP:
+        return []
+
+    flags = []
+    if events > 0:
+        flags.append(f"Score capped at {SEVERE_SCORE_CAP} due to a missed or defaulted payment.")
+    if severity >= 3:
+        flags.append(f"Score capped at {SEVERE_SCORE_CAP} due to a severe public record (severity {severity}).")
+    return flags
 
 
 def recalculate_score(applicant: CreditApplicant,
                       profile_name: str = "Standard") -> dict:
-    """US-M3-08: Recalculate the score after the applicant's file changes.
+    """US-M3-08: Rebuild today's score from the current applicant, without saving it.
 
-    Args:
-        applicant: The updated applicant.
-        profile_name: The weighting profile to use.
-
-    Returns:
-        The new score result, as returned by apply_weighting_profile().
+    Standard selects Conservative. The profile and signed score_breakdown
+    describe raw_score. The final score includes any cap explained by cap_flags.
+    Invalid requests and missing scoring inputs raise ValueError.
     """
-    raise NotImplementedError
+    if not isinstance(applicant, CreditApplicant):
+        raise ValueError("Expected a CreditApplicant")
+    if profile_name == "Standard":
+        profile_name = "Conservative"
+    elif profile_name not in ("Conservative", "High Risk"):
+        raise ValueError("Unknown weighting profile")
+
+    # A partial metrics report is useful to the menu, but a malformed account
+    # container cannot be a scoring input.
+    if not isinstance(applicant.accounts, list) or any(
+            not isinstance(account, dict) for account in applicant.accounts):
+        raise ValueError("Malformed applicant data")
+
+    try:
+        metrics = build_metrics_profile(applicant, date.today())
+    except (AttributeError, TypeError, OverflowError) as error:
+        raise ValueError("Malformed applicant data") from error
+
+    # A partial profile can still be scored if only unrelated metrics are missing.
+    if metrics["dti"] is None:
+        raise ValueError("Cannot calculate debt-to-income ratio")
+    payments = metrics["payment_history"]
+    if payments is None or payments["consistency_score"] is None:
+        raise ValueError("Insufficient payment history")
+    usage = metrics["overall_utilisation"]
+    if usage is None or usage["utilisation"] is None:
+        raise ValueError("Cannot calculate credit utilisation")
+
+    result = apply_weighting_profile(metrics, profile_name)
+    result["raw_score"] = result["score"]
+    result["cap_flags"] = flag_score_caps(metrics, result["raw_score"])
+    if result["cap_flags"]:
+        result["score"] = SEVERE_SCORE_CAP
+    return result
 
 
 def generate_score_summary(score: int, factors: dict) -> str:
@@ -342,7 +453,8 @@ def generate_score_summary(score: int, factors: dict) -> str:
             if amount < 0.01:
                 change = "less than 0.01 points"
             else:
-                number = str(round(amount, 2)).removesuffix(".0")
+                # Use decimal ties-to-even for the displayed points as well as the score.
+                number = format(Decimal(str(amount)), ".2f").removesuffix(".00")
                 unit = "point" if number == "1" else "points"
                 change = f"{number} {unit}"
             sentences.append(f"{subject} {verb} your score by {change}.")

@@ -1,5 +1,7 @@
 # Peer Comparison · US-M3-06
 
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
+
 [Issue #16](https://github.com/CidonBiju/CreditScoringTool_17/issues/16) · Sprint 2 · gu12 · [Implementation](../../scoring/credit_scoring.py)
 
 An applicant can compare a score with the latest recorded scores in their age group.
@@ -46,7 +48,13 @@ Each run measured only `compare_with_age_bracket` with Python 3.12.5,
 The six technique runs averaged 100%. Integration exercises the normal flow and
 empty group, leaving ten validation exits to the other tests. Across all seven
 runs the unweighted mean was 95.74%. These figures concern this function alone.
-The full story passed 23/23, gu12 passed 126/126 and project discovery passed 677/677.
+The full story passed 23/23, gu12 passed 207/207 and project discovery passed 1,037/1,037.
+
+Before the regression fix on 31 December, equivalence partitioning reached
+38/39 statements and 27/28 branch outcomes (97.01%). Construction converts
+a supplied iterable into a list. Assigning a malformed history after
+construction exercised the previously missed container check. It raised
+the expected ValueError, taking the rerun to 39/39 and 28/28.
 
 ### Expected and observed results by test
 

@@ -9,7 +9,9 @@ class TestUSM103SymbolicExecution(unittest.TestCase):
 
     def test_symbolic_path_constraints_for_signed_and_whitespace_numbers(self) -> None:
         # Path constraint: cleaned string parses as float AND isfinite(x) AND x >= 0
-        inputs = [" +3100.40 ", " 1200 ", " 0 ", " 6000 ", " 450.5 ", "done"]
+        inputs = [
+            " +3100.40 ", "", " 800 ", " 0 ", " 1200 ", " 0 ", " 6000 ", " 450.5 ", " 45 ", "done", "done"
+        ]
         with patch("builtins.input", side_effect=inputs), patch("builtins.print"):
             data = input_financial_data()
 

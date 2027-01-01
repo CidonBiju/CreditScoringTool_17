@@ -15,3 +15,11 @@ class TestWeightingProfileRounding(unittest.TestCase):
                 }
                 result = apply_weighting_profile(metrics, "Conservative")
                 self.assertEqual(result["score"], expected)
+
+    def test_missing_sections_are_distinct_from_zero_values(self):
+        metrics = {"payment_history": {"consistency_score": 0}, "dti": 0,
+                   "overall_utilisation": {"utilisation": 0}}
+        self.assertEqual(apply_weighting_profile(metrics, "Conservative")["score"], 630)
+        for field in metrics:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                apply_weighting_profile(dict(metrics, **{field: None}), "Conservative")

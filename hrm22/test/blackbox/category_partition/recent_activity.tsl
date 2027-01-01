@@ -1,0 +1,37 @@
+# TSL specification for calculate_recent_credit_activity (US-M2-08)
+
+# Input searches
+Search list:
+    Empty.    [single]
+    Not empty.
+
+Search kind:
+    hard.    [property hard]
+    soft.
+    Unknown.    [error]
+
+Search date:
+    Future.    [error]
+    6 months or less ago.    [if hard]
+    7 to 12 months ago.    [if hard]
+    More than 12 months ago.    [if hard] [single]
+
+Gap to previous counted hard search:
+    No previous.    [if hard]
+    14 days or less.    [if hard]
+    More than 14 days.    [if hard]
+
+Search order:
+    Sorted by date.
+    Unsorted.    [single]
+
+# Input accounts
+Account list:
+    Empty.    [single]
+    Not empty.    [property accounts]
+
+Opened date:
+    None.    [if accounts]
+    6 months or less ago.    [if accounts]
+    More than 6 months ago.    [if accounts]
+    In the future.    [if accounts] [single]

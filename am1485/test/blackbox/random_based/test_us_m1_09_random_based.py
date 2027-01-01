@@ -30,11 +30,15 @@ class TestUSM109RandomBased(unittest.TestCase):
                         app_id,
                         str(rng.randint(18, 80)),
                         "2500",
+                        "",
+                        "700",
+                        "0",
                         "700",
                         "0",
                         "2000",
                         "200",
-                        "done",
+                        "25",
+                        "done", "done",
                     ]
                 )
             inputs.extend(["2", "0"])

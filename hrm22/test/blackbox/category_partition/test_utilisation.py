@@ -10,10 +10,7 @@ def acc(acc_type, balance, limit, status="open"):
 
 
 class TestOverallUtilisationCategoryPartition(unittest.TestCase):
-    """Category partition tests for calculate_overall_utilisation (US-M2-02).
 
-    Test frames come from utilisation.tsl in this folder.
-    """
 
     # Equivalence partition: empty list
     def test_empty_list(self):

@@ -1,15 +1,21 @@
 # Issue 14 · Weighting profile coverage by technique
 
-Tested revision on 26 November 2026 in a clean Linux checkout with Python 3.12.14 and coverage.py 7.10.7. Each run measured the function scoring.credit_scoring.apply_weighting_profile independently. All 15 test methods passed in the full gu12 discovery run.
+[Current scoring results, 31 December 2026](scoring-regression.md) · 207/207 scoring tests and 1,037/1,037 repository tests passed. Earlier runs below are historical snapshots.
 
-| Test package under gu12.test | Methods passed | Executable lines | Branch outcomes |
-|---|---:|---:|---:|
-| blackbox.equivalence_partitioning | 5 | 15/16 | 7/8 |
-| blackbox.boundary_value_analysis | 2 | 14/16 | 6/8 |
-| blackbox.random_based | 1 | 13/16 | 5/8 |
-| whitebox.control_flow | 4 | 16/16 | 8/8 |
-| whitebox.symbolic_execution | 2 | 16/16 | 8/8 |
-| whitebox.concolic | 1 | 14/16 | 6/8 |
+The 31 December rerun passed all 21 methods on Python 3.12.5.
+Coverage.py 7.10.7 measured each technique independently on
+`apply_weighting_profile`. Mean combined coverage was 91.11%.
+Radon 6.0.1 measured cyclomatic complexity 12 after adding checks for
+incomplete profiles. The original November output is retained below.
+
+| Technique | Methods | Statements | Branch outcomes | Combined |
+|---|---:|---:|---:|---:|
+| Equivalence partitioning | 5 | 18/20 | 8/10 | 86.67% |
+| Boundary value analysis | 4 | 18/20 | 8/10 | 86.67% |
+| Random-based | 2 | 18/20 | 8/10 | 86.67% |
+| Control flow | 5 | 20/20 | 10/10 | 100.00% |
+| Symbolic execution | 3 | 20/20 | 10/10 | 100.00% |
+| Concolic | 2 | 18/20 | 8/10 | 86.67% |
 
 ## Symbolic paths and concrete outcomes
 
@@ -18,26 +24,41 @@ The [symbolic tree](issue14-symbolic-tree.png) assumes a string profile and the 
 | Path | Conditions along the path | Change from baseline | Expected outcome, confirmed by the test |
 |---|---|---|---|
 | P1 | Unknown profile | Profile = "Unknown" | ValueError, Unknown weighting profile: Unknown |
+| P1a | Supported profile but invalid metrics container | None | ValueError, metrics_profile must be a dictionary |
+| P2a | Valid container but no usable payment section | payment_history = None | ValueError, Insufficient payment history |
 | P2 | Supported profile and missing payment consistency | Payment = None | ValueError, Insufficient payment history |
 | P3 | Supported profile and present, invalid payment consistency | Payment = "90" (string) | ValueError, payment_history must be a number between 0 and 100 |
 | P4 | Supported profile, valid payment, invalid DTI | DTI = 101 | ValueError, dti must be a number between 0 and 100 |
 | P5 | Supported profile, valid payment and DTI, invalid utilisation | Utilisation = 101 | ValueError, utilisation must be a number between 0 and 100 |
+| P5a | Valid payment and DTI, missing utilisation section | overall_utilisation = None | ValueError, utilisation must be a number between 0 and 100 |
 | P6 | Supported profile and all three metrics valid | Baseline, then profile = "High Risk" | Conservative 630 and High Risk 685 |
 
-The manually derived concolic test starts from the P6 seed, which returns 630. It preserves the valid profile, payment, DTI and numeric utilisation type, then reverses the upper-bound condition by setting utilisation to 101. The second execution reaches P5 and raises the expected utilisation error. Its two unvisited error routes are unknown profile and missing payment history.
+The manually derived concolic test starts from the P6 seed, which returns 630. It preserves the valid profile, payment, DTI and numeric utilisation type, then reverses the upper-bound condition by setting utilisation to 101. The second execution reaches P5 and raises the expected utilisation error. The second seed uses High Risk (685) and removes each section in turn.
+All three replays raised ValueError. The two unvisited concolic error routes
+are the unknown profile and invalid outer container.
+
+### Regression cases
+
+| Technique | Input | Expected | Actual |
+|---|---|---|---|
+| Boundary values | Three zeros, then one absent section at a time | 630, then three ValueErrors | Matched |
+| Random-based | Seed 1403, 30 records with a malformed field | Reject every record | 30 rejected |
+| Control flow | Missing keys, invalid containers and a list as the profile name | Specific validation messages | All matched |
+| Symbolic | P1a, P2a and P5a, additional paths outside the original diagram assumptions | Three controlled errors | All matched |
+| Concolic | Remove one section per restart from the 685 seed | Reject each incomplete record | All matched |
 
 ## Reproducing the evidence
 
-Run from the repository root with coverage.py 7.10.7 available to the selected interpreter. For each technique, replace the example directory with the corresponding package directory in the table and run the two coverage commands together.
+Run from the repository root. For boundary analysis include both modules.
+For other techniques use the corresponding `test_weighting_profiles` module alone.
 
 ```sh
-python -m coverage run --branch --source=scoring -m unittest discover -s gu12/test/whitebox/symbolic_execution -t . -v
+python -m coverage run --branch --source=scoring -m unittest -v gu12.test.blackbox.boundary_value_analysis.test_payment_consistency gu12.test.blackbox.boundary_value_analysis.test_weighting_profiles
 python -m coverage json -o coverage-report.json
 python -c "import json; print(json.load(open('coverage-report.json'))['files']['scoring/credit_scoring.py']['functions']['apply_weighting_profile']['summary'])"
-python -m unittest discover -s gu12 -t . -v
 ```
 
-## Full test output
+## Historical test output, 26 November 2026
 
 ```text
 Python 3.12.14

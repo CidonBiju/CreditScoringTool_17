@@ -44,7 +44,7 @@ ITERATIONS = [
 
 
 class TestCardUtilisationConcolic(unittest.TestCase):
-    """Concolic tests for analyse_card_utilisation (US-M2-05)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_iterations(self):

@@ -9,8 +9,7 @@ def acc(acc_type, balance, limit, status="open"):
 
 
 class TestOverallUtilisationStatementBranch(unittest.TestCase):
-    """Minimal test set giving 100% statement and branch coverage of
-    calculate_overall_utilisation (US-M2-02)."""
+
 
     # Branch: empty list returns early
     def test_empty(self):

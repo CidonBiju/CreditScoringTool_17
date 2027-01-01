@@ -11,11 +11,7 @@ LATE = ("LATE_30", "LATE_60", "LATE_90", "MISSED", "DEFAULT")
 
 
 class TestDelinquencyRandom(unittest.TestCase):
-    """Random tests for detect_delinquency_patterns (US-M2-06).
 
-    Inputs are picked uniformly from constrained ranges, with a fixed
-    seed so every run uses the same inputs.
-    """
 
     def setUp(self):
         self.rng = random.Random(SEED)

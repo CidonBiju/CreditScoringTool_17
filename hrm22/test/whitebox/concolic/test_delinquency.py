@@ -36,7 +36,7 @@ ERROR_ITERATIONS = [
 
 
 class TestDelinquencyConcolic(unittest.TestCase):
-    """Concolic tests for detect_delinquency_patterns (US-M2-06)."""
+
 
     # Concolic testing: each new input returns the expected result
     def test_value_iterations(self):

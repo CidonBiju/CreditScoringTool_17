@@ -10,7 +10,7 @@ def card(card_id, balance, limit, status="open"):
 
 
 class TestCardUtilisationConditions(unittest.TestCase):
-    """Condition tests for analyse_card_utilisation (US-M2-05)."""
+
 
     # Condition not cards: True
     def test_no_cards_true(self):

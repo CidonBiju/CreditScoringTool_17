@@ -4,10 +4,7 @@ from metrics.financial_metrics import evaluate_payment_history
 
 
 class TestPaymentHistoryCategoryPartition(unittest.TestCase):
-    """Category partition tests for evaluate_payment_history (US-M2-03).
 
-    Test frames come from payment_history.tsl in this folder.
-    """
 
     # Equivalence partition: empty list
     def test_empty_list(self):

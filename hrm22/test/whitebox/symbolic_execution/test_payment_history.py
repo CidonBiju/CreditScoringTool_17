@@ -36,7 +36,7 @@ VALUE_PATHS = [
 
 
 class TestPaymentHistorySymbolic(unittest.TestCase):
-    """Symbolic execution tests for evaluate_payment_history (US-M2-03)."""
+
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

@@ -50,3 +50,21 @@ class TestWeightingControlFlow(unittest.TestCase):
                 self.assertEqual(result["profile"], profile)
                 self.assertEqual(set(result["score_breakdown"]), {"payment_history", "dti", "utilisation"})
                 self.assertEqual(result["score"], round(575 + sum(result["score_breakdown"].values())))
+
+    def test_malformed_profile_and_missing_sections_raise_value_errors(self):
+        valid = self.valid_metrics()
+        for metrics, reason in (
+            (None, "metrics_profile"), ([], "metrics_profile"), ({}, "payment history"),
+            (dict(valid, payment_history=None), "payment history"),
+            (dict(valid, payment_history={}), "payment history"),
+            (dict(valid, overall_utilisation=None), "utilisation"),
+            (dict(valid, overall_utilisation={}), "utilisation"),
+            (dict(valid, overall_utilisation=[]), "utilisation"),
+            ({"payment_history": valid["payment_history"], "dti": 60}, "utilisation"),
+            ({"payment_history": valid["payment_history"],
+              "overall_utilisation": valid["overall_utilisation"]}, "dti"),
+        ):
+            with self.subTest(metrics=metrics), self.assertRaisesRegex(ValueError, reason):
+                apply_weighting_profile(metrics, "Conservative")
+        with self.assertRaisesRegex(ValueError, "Unknown weighting profile"):
+            apply_weighting_profile(valid, [])

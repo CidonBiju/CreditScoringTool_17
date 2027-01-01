@@ -15,7 +15,7 @@ class TestUSM109LoopTesting(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "applicants.txt"
             buf = io.StringIO()
-            with patch("builtins.input", side_effect=["2", "9", "2", "0"]), redirect_stdout(buf):
+            with patch("builtins.input", side_effect=["2", "99", "2", "0"]), redirect_stdout(buf):
                 run_ingestion_menu(file_path=path)
             self.assertEqual(buf.getvalue().count("No saved applicants found."), 2)
 

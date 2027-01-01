@@ -4,8 +4,6 @@ from metrics.financial_metrics import evaluate_payment_history
 
 
 class TestPaymentHistoryMutation(unittest.TestCase):
-    """Tests written to kill mutants of evaluate_payment_history
-    (US-M2-03)."""
 
     # Kills COR mutant: not payment_records -> payment_records
     def test_empty_list(self):

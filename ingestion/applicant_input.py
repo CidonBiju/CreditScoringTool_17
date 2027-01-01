@@ -6,10 +6,32 @@ Owner: Ashvin. User stories US-M1-01 to US-M1-04.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal, InvalidOperation
 import math
 import re
 from typing import Optional
-from ingestion.credit_applicant import CreditApplicant
+from ingestion.credit_applicant import CreditApplicant, check_account_details
+
+ALLOWED_INCOME_TYPES = ("salaried", "contract", "self_employed")
+ALLOWED_ACCOUNT_TYPES = (
+    "credit_card",
+    "store_card",
+    "overdraft",
+    "loan",
+    "mortgage",
+    "current",
+)
+ALLOWED_ACCOUNT_STATUSES = ("open", "closed")
+ALLOWED_PAYMENT_STATUSES = (
+    "ON_TIME",
+    "NO_PAYMENT_DUE",
+    "LATE_30",
+    "LATE_60",
+    "LATE_90",
+    "MISSED",
+    "DEFAULT",
+)
+
 
 def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     """US-M1-01: Capture a new applicant's name, ID and age via text prompts.
@@ -76,6 +98,7 @@ def create_applicant_profile(existing_ids: list) -> CreditApplicant:
     raise ValueError(
         f"Could not create applicant profile after {max_attempts} invalid attempts."
     )
+
 
 def validate_personal_info(name: str, applicant_id: str, age: int) -> list:
     """US-M1-02: Validate personal information with multiple rules.
@@ -195,8 +218,56 @@ def _prompt_iso_date(
     raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
 
 
+def _prompt_choice(
+    prompt_text: str,
+    allowed_values: tuple[str, ...],
+    default: str,
+    max_attempts: int = 5,
+) -> str:
+    """Read one of allowed_values from input(), using default on blank input."""
+    allowed_set = {item.lower() for item in allowed_values}
+    default_cleaned = default.strip().lower()
+
+    for attempt in range(1, max_attempts + 1):
+        raw_value = input(prompt_text)
+        cleaned = raw_value.strip().lower() if isinstance(raw_value, str) else ""
+
+        if not cleaned:
+            return default_cleaned
+
+        if cleaned in allowed_set:
+            return cleaned
+
+        allowed_display = ", ".join(allowed_values)
+        print(f"Please enter one of: {allowed_display} (or press Enter for '{default_cleaned}').")
+        if attempt < max_attempts:
+            print(f"Try again (attempt {attempt} of {max_attempts}).")
+
+    raise ValueError(f"Exceeded {max_attempts} invalid attempts for prompt: {prompt_text}")
+
+
+def _prompt_payment_records(max_records: int = 24) -> list[str]:
+    """Collect payment statuses newest month first until 'done' or blank."""
+    records: list[str] = []
+    allowed_set = set(ALLOWED_PAYMENT_STATUSES)
+    print(
+        "Enter payment statuses newest month first "
+        f"({', '.join(ALLOWED_PAYMENT_STATUSES)}); press Enter or type 'done' to finish."
+    )
+    while len(records) < max_records:
+        raw = input(f"Payment #{len(records) + 1} status (or 'done'): ")
+        cleaned = raw.strip().upper() if isinstance(raw, str) else ""
+        if not cleaned or cleaned == "DONE":
+            break
+        if cleaned in allowed_set:
+            records.append(cleaned)
+        else:
+            print(f"Invalid status '{cleaned}'. Allowed: {', '.join(ALLOWED_PAYMENT_STATUSES)}.")
+    return records
+
+
 def input_financial_data() -> dict:
-    """US-M1-03: Collect debts, incomes and credit limits in a text loop.
+    """US-M1-03: Collect debts, incomes, credit limits, accounts and payment history.
 
     Converts typed text to numbers in real time and re-prompts on
     conversion errors until the user finishes.
@@ -205,10 +276,18 @@ def input_financial_data() -> dict:
         A dict of the entered financial data.
     """
     monthly_income = _prompt_amount("Enter monthly income (£): ")
-    monthly_expenses = _prompt_amount("Enter monthly expenses (£): ")
+    income_type = _prompt_choice(
+        "Enter income type (salaried/contract/self_employed, default salaried): ",
+        ALLOWED_INCOME_TYPES,
+        default="salaried",
+    )
+    housing_payment = _prompt_amount("Enter monthly housing payment (£): ")
+    loan_payments = _prompt_amount("Enter monthly loan payments (£): ")
+    monthly_expenses = _prompt_amount("Enter monthly living expenses excluding housing, loans and card payments (£): ")
     total_debt = _prompt_amount("Enter total existing debt (£): ")
-    credit_limit = _prompt_amount("Enter total credit limit (£): ")
-    current_balance = _prompt_amount("Enter current credit balance (£): ")
+    credit_limit = _prompt_amount("Enter total limit of open credit cards, store cards and overdrafts (£): ")
+    current_balance = _prompt_amount("Enter total balance of open credit cards (£): ")
+    card_min_payment = _prompt_amount("Enter minimum credit card payment (£): ")
 
     accounts: list[dict] = []
     while True:
@@ -222,6 +301,12 @@ def input_financial_data() -> dict:
         if label.lower() == "done":
             break
 
+        acc_index = len(accounts) + 1
+        acc_type = _prompt_choice(
+            f"Enter account type for {label} (credit_card/store_card/overdraft/loan/mortgage/current, default credit_card): ",
+            ALLOWED_ACCOUNT_TYPES,
+            default="credit_card",
+        )
         acc_limit = _prompt_amount(f"Enter credit limit for {label} (£): ")
         acc_balance = _prompt_amount(f"Enter current balance for {label} (£): ")
         opened_date = _prompt_iso_date(f"Enter opened date for {label} (YYYY-MM-DD): ")
@@ -230,24 +315,45 @@ def input_financial_data() -> dict:
             allow_none=True,
             min_date=opened_date,
         )
+        default_status = "closed" if closed_date else "open"
+        acc_status = _prompt_choice(
+            f"Enter account status for {label} (open/closed, default {default_status}): ",
+            ALLOWED_ACCOUNT_STATUSES,
+            default=default_status,
+        )
 
         accounts.append(
             {
+                "id": f"ACC-{acc_index}",
                 "name": label,
+                "type": acc_type,
+                "balance": acc_balance,
+                "limit": acc_limit,
                 "credit_limit": acc_limit,
                 "current_balance": acc_balance,
+                "status": acc_status,
                 "opened": opened_date,
                 "closed": closed_date,
             }
         )
 
+    payment_records = _prompt_payment_records()
+
     return {
         "monthly_income": monthly_income,
+        "income_type": income_type,
+        "housing_payment": housing_payment,
+        "loan_payments": loan_payments,
         "monthly_expenses": monthly_expenses,
         "total_debt": total_debt,
         "credit_limit": credit_limit,
         "current_balance": current_balance,
+        "card_balance": current_balance,
+        "card_min_payment": card_min_payment,
         "accounts": accounts,
+        "payment_records": payment_records,
+        "public_records": [],
+        "searches": [],
     }
 
 
@@ -259,6 +365,46 @@ def _parse_iso_date_strict(value: object) -> date | None:
         return date.fromisoformat(value.strip())
     except ValueError:
         return None
+
+
+def _validate_non_negative_number(
+    value: object, max_val: float, label: str, errors: list[str]
+) -> None:
+    if isinstance(value, bool):
+        errors.append(f"'{label}' must be a number.")
+        return
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        errors.append(f"'{label}' must be a valid number.")
+        return
+    if not math.isfinite(num) or num < 0 or num > max_val:
+        errors.append(f"'{label}' must be between 0 and {max_val:.2f}.")
+
+
+def check_card_total(total: float, accounts: list[dict]) -> None:
+    """Use the open credit cards counted by the payoff simulation, in pennies."""
+    combined = Decimal(0)
+    try:
+        reported = Decimal(str(total))
+        if not reported.is_finite() or reported < 0:
+            raise ValueError("Invalid total card balance.")
+        if reported and not accounts:
+            raise ValueError("Missing card details. Add matching open cards before assessment.")
+        for account in accounts:
+            kind = str(account.get("type", "")).strip().lower()
+            default = "closed" if account.get("closed") else "open"
+            status = str(account.get("status") or default).strip().lower()
+            if kind != "credit_card" or status != "open":
+                continue
+            balance = Decimal(str(account.get("balance", account.get("current_balance"))))
+            if not balance.is_finite() or balance < 0:
+                raise ValueError("Invalid open credit card balance.")
+            combined += balance
+        if round(reported, 2) != round(combined, 2):
+            raise ValueError("The total card balance must match the open credit cards.")
+    except InvalidOperation as exc:
+        raise ValueError("Invalid total card balance.") from exc
 
 
 def validate_financial_data(financial_data: dict) -> list:
@@ -287,8 +433,6 @@ def validate_financial_data(financial_data: dict) -> list:
         "current_balance": 10_000_000.0,
     }
 
-    parsed_amounts: dict[str, float] = {}
-
     for field, max_val in amount_limits.items():
         if field not in financial_data:
             errors.append(f"Missing required field: '{field}'.")
@@ -311,10 +455,37 @@ def validate_financial_data(financial_data: dict) -> list:
             errors.append(f"'{field}' cannot be negative.")
         elif num > max_val:
             errors.append(f"'{field}' exceeds realistic maximum of {max_val:.2f}.")
-        else:
-            parsed_amounts[field] = num
 
-    # Validate optional accounts list including hrm22's opened/closed ISO date contract
+    optional_amount_limits = {
+        "housing_payment": 1_000_000.0,
+        "loan_payments": 1_000_000.0,
+        "card_balance": 10_000_000.0,
+        "card_min_payment": 1_000_000.0,
+    }
+    for field, max_val in optional_amount_limits.items():
+        if field in financial_data:
+            _validate_non_negative_number(financial_data[field], max_val, field, errors)
+
+    if "income_type" in financial_data:
+        inc_type = financial_data["income_type"]
+        if not isinstance(inc_type, str) or inc_type.strip().lower() not in ALLOWED_INCOME_TYPES:
+            errors.append("'income_type' must be salaried, contract, or self_employed.")
+
+    if "payment_records" in financial_data:
+        pay_recs = financial_data["payment_records"]
+        if not isinstance(pay_recs, list):
+            errors.append("'payment_records' must be a list.")
+        else:
+            for idx, status in enumerate(pay_recs, start=1):
+                if (
+                    not isinstance(status, str)
+                    or status.strip().upper() not in ALLOWED_PAYMENT_STATUSES
+                ):
+                    errors.append(
+                        f"Payment record {idx} must be one of: {', '.join(ALLOWED_PAYMENT_STATUSES)}."
+                    )
+
+    # Validate accounts list including hrm22's opened/closed ISO date contract
     if "accounts" not in financial_data:
         errors.append("Missing required field: 'accounts'.")
     elif not isinstance(financial_data["accounts"], list):
@@ -329,21 +500,35 @@ def validate_financial_data(financial_data: dict) -> list:
             if not isinstance(name, str) or not name.strip():
                 errors.append(f"Account {idx} must have a non-empty name.")
 
-            for acc_field, acc_max in (("credit_limit", 10_000_000.0), ("current_balance", 10_000_000.0)):
+            for acc_field, acc_max in (
+                ("credit_limit", 10_000_000.0),
+                ("current_balance", 10_000_000.0),
+            ):
                 if acc_field not in account:
                     errors.append(f"Account {idx} is missing '{acc_field}'.")
                     continue
-                val = account[acc_field]
-                if isinstance(val, bool):
-                    errors.append(f"Account {idx} '{acc_field}' must be a number.")
-                    continue
-                try:
-                    num = float(val)
-                except (TypeError, ValueError):
-                    errors.append(f"Account {idx} '{acc_field}' must be a valid number.")
-                    continue
-                if not math.isfinite(num) or num < 0 or num > acc_max:
-                    errors.append(f"Account {idx} '{acc_field}' must be between 0 and {acc_max:.2f}.")
+                _validate_non_negative_number(
+                    account[acc_field], acc_max, f"Account {idx} '{acc_field}'", errors
+                )
+
+            for alias_field, alias_max in (("balance", 10_000_000.0), ("limit", 10_000_000.0)):
+                if alias_field in account:
+                    _validate_non_negative_number(
+                        account[alias_field], alias_max, f"Account {idx} '{alias_field}'", errors
+                    )
+
+            if "type" in account and (
+                not isinstance(account["type"], str) or not account["type"].strip()
+            ):
+                errors.append(f"Account {idx} 'type' must be a non-empty string.")
+
+            if "status" in account:
+                status_val = account["status"]
+                if (
+                    not isinstance(status_val, str)
+                    or status_val.strip().lower() not in ALLOWED_ACCOUNT_STATUSES
+                ):
+                    errors.append(f"Account {idx} 'status' must be 'open' or 'closed'.")
 
             if "opened" not in account:
                 errors.append(f"Account {idx} is missing 'opened'.")
@@ -360,7 +545,16 @@ def validate_financial_data(financial_data: dict) -> list:
                 if closed_parsed is None:
                     errors.append(f"Account {idx} 'closed' must be YYYY-MM-DD or None.")
                 elif opened_parsed is not None and closed_parsed < opened_parsed:
-                    errors.append(f"Account {idx} 'closed' date cannot be earlier than 'opened' date.")
+                    errors.append(
+                        f"Account {idx} 'closed' date cannot be earlier than 'opened' date."
+                    )
+
+    # Older untyped payloads provide only a general credit balance.
+    if not errors and "card_balance" in financial_data and financial_data["accounts"]:
+        try:
+            check_card_total(financial_data["card_balance"], financial_data["accounts"])
+            check_account_details(financial_data["accounts"], date.today(), financial_data["credit_limit"])
+        except ValueError as exc:
+            errors.append(str(exc))
 
     return errors
-

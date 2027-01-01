@@ -26,3 +26,13 @@ class TestRandomWeightingProfiles(unittest.TestCase):
                     expected = round(300 + 550 * Fraction(weighted, 1000000))
                     result = apply_weighting_profile(metrics, profile)
                     self.assertEqual(result["score"], expected)
+
+    def test_seeded_incomplete_profiles(self):
+        rng = random.Random(1403)
+        for i in range(30):
+            metrics = {"payment_history": {"consistency_score": rng.randint(0, 100)},
+                       "dti": rng.randint(0, 100), "overall_utilisation": {"utilisation": 60}}
+            field = rng.choice(list(metrics))
+            metrics[field] = rng.choice([None, [], "missing"])
+            with self.subTest(case=i, field=field), self.assertRaises(ValueError):
+                apply_weighting_profile(metrics, "Conservative")

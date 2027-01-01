@@ -9,7 +9,7 @@ def acc(acc_type, balance, limit, status="open"):
 
 
 class TestOverallUtilisationConditions(unittest.TestCase):
-    """Condition tests for calculate_overall_utilisation (US-M2-02)."""
+
 
     # Condition not accounts: True
     def test_no_accounts_true(self):

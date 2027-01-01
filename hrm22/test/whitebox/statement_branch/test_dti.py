@@ -4,11 +4,7 @@ from metrics.financial_metrics import calculate_dti
 
 
 class TestCalculateDtiStatementBranch(unittest.TestCase):
-    """Statement and branch tests for calculate_dti (US-M2-01).
 
-    Together these tests execute every statement and take every branch
-    (True and False) at least once: 100% statement and branch coverage.
-    """
 
     # Branch: monthly_income <= 0 is True
     def test_income_not_positive(self):
@@ -49,6 +45,12 @@ class TestCalculateDtiStatementBranch(unittest.TestCase):
     # Branches: salaried (else) taken, total_debt == 0 True
     def test_salaried_no_debt(self):
         self.assertEqual(calculate_dti(1000, "salaried", 0, 0, 0, 0), 0.0)
+
+    # Branch: monthly_debt_payments rejects a negative minimum payment
+    def test_card_min_payment_negative(self):
+        with self.assertRaises(ValueError):
+            calculate_dti(1000, "salaried", 0, 0, 0, -1)
+
 
     # Branch: dti > 100 True
     def test_dti_capped_at_100(self):

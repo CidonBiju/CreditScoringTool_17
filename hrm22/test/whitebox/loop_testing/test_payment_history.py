@@ -4,8 +4,6 @@ from metrics.financial_metrics import evaluate_payment_history
 
 
 class TestPaymentHistoryLoop(unittest.TestCase):
-    """Simple loop tests for the records loop in evaluate_payment_history
-    (US-M2-03). The loop runs at most n = 72 times."""
 
     # Loop testing: skip the loop (0 iterations)
     def test_zero_iterations(self):

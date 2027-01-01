@@ -1,0 +1,271 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="issue12-symbolic-tree" id="wHQJ39HVmT0nLC-YIrPb">
+    <mxGraphModel dx="2304" dy="2414" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;fontStyle=1;" value="Start&#xa;simulate_card_payoff(applicant, card_id)" vertex="1">
+          <mxGeometry height="102" width="560" x="210" y="27" as="geometry" />
+        </mxCell>
+        <mxCell id="person" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Applicant is not a CreditApplicant&#xa;or accounts is not a list" vertex="1">
+          <mxGeometry height="174" width="588" x="196" y="187" as="geometry" />
+        </mxCell>
+        <mxCell id="P1" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P1 · Raise ValueError&#xa;Invalid applicant or accounts" vertex="1">
+          <mxGeometry height="104" width="368" x="63" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="cardid" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="not isinstance(card_id, str)&#xa;or not card_id.strip()" vertex="1">
+          <mxGeometry height="162" width="538" x="466" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="P2" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P2 · Raise ValueError&#xa;A non-blank card ID is required" vertex="1">
+          <mxGeometry height="104" width="368" x="308" y="642" as="geometry" />
+        </mxCell>
+        <mxCell id="want" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="wanted = card_id.strip().casefold()&#xa;matches = []" vertex="1">
+          <mxGeometry height="90" width="450" x="755" y="653" as="geometry" />
+        </mxCell>
+        <mxCell id="rows" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Any account is not a dict&#xa;or has a non-text or missing ID?" vertex="1">
+          <mxGeometry height="176" width="574" x="693" y="801" as="geometry" />
+        </mxCell>
+        <mxCell id="P3" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P3 · Raise ValueError&#xa;Each account needs a text ID" vertex="1">
+          <mxGeometry height="104" width="368" x="553" y="1037" as="geometry" />
+        </mxCell>
+        <mxCell id="find" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="For each account, compare&#xa;account[&quot;id&quot;].strip().casefold() to wanted&#xa;Append matching indices to matches" vertex="1">
+          <mxGeometry height="118" width="480" x="985" y="1055" as="geometry" />
+        </mxCell>
+        <mxCell id="count" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="n = len(matches)&#xa;n != 1" vertex="1">
+          <mxGeometry height="138" width="420" x="1015" y="1235" as="geometry" />
+        </mxCell>
+        <mxCell id="badCount" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Raise ValueError&#xa;ID must identify exactly one account" vertex="1">
+          <mxGeometry height="92" width="400" x="753" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="P4a" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P4a · No match&#xa;ID &quot;X&quot; is absent" vertex="1">
+          <mxGeometry height="92" width="340" x="573" y="1623" as="geometry" />
+        </mxCell>
+        <mxCell id="P4b" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P4b · Multiple matches&#xa;&quot;A&quot; and &quot;a&quot; both match" vertex="1">
+          <mxGeometry height="92" width="340" x="981" y="1623" as="geometry" />
+        </mxCell>
+        <mxCell id="select" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="selected = matches[0]&#xa;card = applicant.accounts[selected]" vertex="1">
+          <mxGeometry height="94" width="442" x="1388" y="1451" as="geometry" />
+        </mxCell>
+        <mxCell id="opencard" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="card.get(&quot;type&quot;) != &quot;credit_card&quot;&#xa;or card.get(&quot;status&quot;) != &quot;open&quot;" vertex="1">
+          <mxGeometry height="177" width="570" x="1324" y="1603" as="geometry" />
+        </mxCell>
+        <mxCell id="P5" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P5 · Raise ValueError&#xa;Select an open credit card" vertex="1">
+          <mxGeometry height="104" width="368" x="1182" y="1839.5" as="geometry" />
+        </mxCell>
+        <mxCell id="amounts" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="L = card limit, b = selected balance&#xa;T = applicant.card_balance&#xa;M = applicant.card_min_payment&#xa;Collect all open credit card balances" vertex="1">
+          <mxGeometry height="140" width="458" x="1625" y="1858" as="geometry" />
+        </mxCell>
+        <mxCell id="valid" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Any L, T, M or open card&#xa;balance outside int / float,&#xa;non-finite or negative?" vertex="1">
+          <mxGeometry height="194" width="550" x="1579" y="2056" as="geometry" />
+        </mxCell>
+        <mxCell id="P6" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P6 · Raise ValueError&#xa;Invalid card amount&#xa;Example · M = −0.01" vertex="1">
+          <mxGeometry height="104" width="368" x="1427" y="2301" as="geometry" />
+        </mxCell>
+        <mxCell id="limit" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="L == 0" vertex="1">
+          <mxGeometry height="132" width="388" x="1905" y="2302" as="geometry" />
+        </mxCell>
+        <mxCell id="P7a" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P7a · Raise ValueError&#xa;Check the credit limit" vertex="1">
+          <mxGeometry height="104" width="368" x="1672" y="2516" as="geometry" />
+        </mxCell>
+        <mxCell id="reconcile" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="reported = round(Decimal(str(T)), 2)&#xa;S = sum of open card balances&#xa;using Decimal values" vertex="1">
+          <mxGeometry height="112" width="450" x="2119" y="2512" as="geometry" />
+        </mxCell>
+        <mxCell id="match" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="reported != round(S, 2)" vertex="1">
+          <mxGeometry height="150" width="480" x="2104" y="2682" as="geometry" />
+        </mxCell>
+        <mxCell id="P7b" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P7b · Raise ValueError&#xa;Inconsistent balances&#xa;S = £600, T = £599.99" vertex="1">
+          <mxGeometry height="104" width="368" x="1917" y="2905" as="geometry" />
+        </mxCell>
+        <mxCell id="initial" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="current = recalculate_score(&#xa;applicant)[&quot;score&quot;]" vertex="1">
+          <mxGeometry height="88" width="430" x="2374" y="2910" as="geometry" />
+        </mxCell>
+        <mxCell id="badscore" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Did recalculate_score()&#xa;raise ValueError?" vertex="1">
+          <mxGeometry height="158" width="500" x="2339" y="3056" as="geometry" />
+        </mxCell>
+        <mxCell id="P8" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P8 · Propagate ValueError&#xa;Current score unavailable&#xa;Example · no payment history" vertex="1">
+          <mxGeometry height="104" width="368" x="2162" y="3283" as="geometry" />
+        </mxCell>
+        <mxCell id="payoff" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="simulated = current&#xa;payoff = round(Decimal(str(b)), 2)" vertex="1">
+          <mxGeometry height="94" width="450" x="2609" y="3292" as="geometry" />
+        </mxCell>
+        <mxCell id="positive" parent="1" style="rhombus;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="payoff &gt; 0" vertex="1">
+          <mxGeometry height="136" width="410" x="2629" y="3448" as="geometry" />
+        </mxCell>
+        <mxCell id="P9" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P9 · Return unchanged scores&#xa;T = b = £0 · No division&#xa;current_score = simulated_score = 714&#xa;change = 0" vertex="1">
+          <mxGeometry height="144" width="450" x="2873" y="3661" as="geometry" />
+        </mxCell>
+        <mxCell id="copy" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="projected = deepcopy(applicant)&#xa;Set the selected balance to zero&#xa;Keep the card open" vertex="1">
+          <mxGeometry height="114" width="436" x="2352" y="3670" as="geometry" />
+        </mxCell>
+        <mxCell id="remaining" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="remaining = reported − payoff&#xa;projected.card_balance = float(remaining)&#xa;projected.card_min_payment = float(&#xa;round(Decimal(str(M)) × remaining / reported, 2))" vertex="1">
+          <mxGeometry height="140" width="580" x="2280" y="3839" as="geometry" />
+        </mxCell>
+        <mxCell id="recalculate" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="simulated = recalculate_score(&#xa;projected)[&quot;score&quot;]" vertex="1">
+          <mxGeometry height="90" width="450" x="2345" y="4034" as="geometry" />
+        </mxCell>
+        <mxCell id="return" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="Return current_score = current,&#xa;simulated_score = simulated,&#xa;change = simulated − current" vertex="1">
+          <mxGeometry height="114" width="438" x="2351" y="4179" as="geometry" />
+        </mxCell>
+        <mxCell id="P10" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P10 · Full payoff · b = T = £600&#xa;Remaining £0 · Minimum £0&#xa;630 → 714 · change = +84" vertex="1">
+          <mxGeometry height="120" width="436" x="2099" y="4396" as="geometry" />
+        </mxCell>
+        <mxCell id="P11" parent="1" style="rounded=1;arcSize=18;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=21;strokeWidth=1.8;" value="P11 · Partial payoff · £400 of £600&#xa;Remaining £200 · Minimum £10&#xa;630 → 686 · change = +56" vertex="1">
+          <mxGeometry height="120" width="436" x="2605" y="4396" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" edge="1" parent="1" source="start" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="person" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" edge="1" parent="1" source="person" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P1" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge2" edge="1" parent="1" source="person" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="cardid" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge3" edge="1" parent="1" source="cardid" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P2" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge4" edge="1" parent="1" source="cardid" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="want" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge5" edge="1" parent="1" source="want" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="rows" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" edge="1" parent="1" source="rows" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P3" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge7" edge="1" parent="1" source="rows" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="find" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge8" edge="1" parent="1" source="find" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="count" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" edge="1" parent="1" source="count" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="badCount" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge10" edge="1" parent="1" source="badCount" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P4a" value="n = 0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge11" edge="1" parent="1" source="badCount" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P4b" value="n &gt; 1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge12" edge="1" parent="1" source="count" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="select" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge13" edge="1" parent="1" source="select" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="opencard" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge14" edge="1" parent="1" source="opencard" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P5" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge15" edge="1" parent="1" source="opencard" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="amounts" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge16" edge="1" parent="1" source="amounts" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="valid" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge17" edge="1" parent="1" source="valid" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P6" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge18" edge="1" parent="1" source="valid" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="limit" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge19" edge="1" parent="1" source="limit" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P7a" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge20" edge="1" parent="1" source="limit" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="reconcile" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge21" edge="1" parent="1" source="reconcile" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="match" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge22" edge="1" parent="1" source="match" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P7b" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge23" edge="1" parent="1" source="match" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="initial" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge24" edge="1" parent="1" source="initial" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="badscore" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge25" edge="1" parent="1" source="badscore" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P8" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge26" edge="1" parent="1" source="badscore" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="payoff" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge27" edge="1" parent="1" source="payoff" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="positive" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge28" edge="1" parent="1" source="positive" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.75;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P9" value="False">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge29" edge="1" parent="1" source="positive" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.25;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="copy" value="True">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge30" edge="1" parent="1" source="copy" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="remaining" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge31" edge="1" parent="1" source="remaining" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="recalculate" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge32" edge="1" parent="1" source="recalculate" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="return" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge33" edge="1" parent="1" source="return" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P10" value="b = T">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge34" edge="1" parent="1" source="return" style="edgeStyle=none;html=0;rounded=0;endArrow=classic;endFill=1;endSize=8;strokeWidth=1.8;fontSize=20;fontStyle=1;labelBackgroundColor=default;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="P11" value="b &lt; T">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

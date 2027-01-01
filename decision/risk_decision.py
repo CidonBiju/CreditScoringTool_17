@@ -5,7 +5,7 @@ Owner: Cidon. User stories US-M4-01 to US-M4-09.
 Turns the final credit score and metrics into a lending decision.
 """
 
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 
 def classify_risk_category(credit_score: int,
@@ -246,6 +246,24 @@ def recommend_interest_rate(risk_category: str, loan_amount: float,
     return basis_points / 100
 
 
+def calculate_monthly_repayment(amount: float, annual_rate: float, term_months: int) -> float:
+    """Equal end-of-month payments at a fixed nominal annual percentage rate."""
+    if type(amount) not in (int, float) or not 0.01 <= amount < float("inf"):
+        raise ValueError("Loan amount must be finite and at least one penny.")
+    if type(annual_rate) not in (int, float) or not 0 <= annual_rate < float("inf"):
+        raise ValueError("Annual interest rate must be finite and non-negative.")
+    if type(term_months) is not int or term_months <= 0:
+        raise ValueError("Loan term must be a positive integer in months.")
+
+    principal = Decimal(str(amount))
+    rate = Decimal(str(annual_rate)) / 1200
+    if 1 + rate == 1:  # Zero or too small to affect the payment at this precision.
+        payment = principal / term_months
+    else:
+        payment = principal * rate / (1 - (1 + rate) ** -term_months)
+    return float(max(Decimal("0.01"), payment.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
+
+
 def assess_repayment_affordability(monthly_repayment: float,
                                    monthly_income: float,
                                    existing_commitments: float) -> dict:
@@ -293,6 +311,20 @@ def assess_repayment_affordability(monthly_repayment: float,
         reason = "Total debt payments stay below 40% of monthly income."
 
     return {"affordable": percent < 40, "repayment_ratio": ratio, "reason": reason}
+
+
+def assess_monthly_budget(monthly_repayment: float, monthly_income: float,
+                          existing_commitments: float, monthly_expenses: float) -> dict:
+    """Apply the debt ratio and separately require a positive cash surplus."""
+    if type(monthly_expenses) not in (float, int) or not 0 <= monthly_expenses < float("inf"):
+        raise ValueError("Living expenses must be finite and non-negative.")
+    result = assess_repayment_affordability(monthly_repayment, monthly_income, existing_commitments)
+    outgoings = (Decimal(str(existing_commitments)) + Decimal(str(monthly_repayment))
+                 + Decimal(str(monthly_expenses)))
+    if result["affordable"] and outgoings >= Decimal(str(monthly_income)):
+        result["affordable"] = False
+        result["reason"] = "No income remains after living expenses, commitments and repayment."
+    return result
 
 
 def assess_loan_request_suitability(requested_amount: float,

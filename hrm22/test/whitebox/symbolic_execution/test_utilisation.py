@@ -50,8 +50,7 @@ VALUE_PATHS = [
 
 
 class TestOverallUtilisationSymbolic(unittest.TestCase):
-    """Symbolic execution tests for calculate_overall_utilisation
-    (US-M2-02)."""
+
 
     # Symbolic execution: every error path raises ValueError
     def test_error_paths(self):

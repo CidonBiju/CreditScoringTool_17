@@ -49,6 +49,11 @@ class PeerComparisonPartitions(unittest.TestCase):
     def test_malformed_records_are_distinct_from_missing_scores(self):
         valid = CreditApplicant("APP-01", "One", 22, score_history=[{"score": 630}])
         invalid = [None, CreditApplicant("APP-02", "Two", True)]
+        # Model construction coerces iterables to lists. Exercise a malformed
+        # history container independently of the malformed latest-entry cases.
+        bad_container = CreditApplicant("APP-02", "Two", 20)
+        bad_container.score_history = {}
+        invalid.append(bad_container)
         for history in ("bad", [None], [{}], [{"score": 650.0}], [{"score": 851}]):
             invalid.append(CreditApplicant("APP-02", "Two", 20, score_history=history))
         for record in invalid:

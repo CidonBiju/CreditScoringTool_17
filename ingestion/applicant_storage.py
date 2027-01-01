@@ -27,7 +27,7 @@ def _safe_int(value: Any, fallback: int = 0) -> int:
         return fallback
     try:
         parsed = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return fallback
     return parsed
 
@@ -37,11 +37,22 @@ def _safe_float(value: Any, fallback: float = 0.0) -> float:
         return fallback
     try:
         parsed = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return fallback
     if not math.isfinite(parsed):
         return fallback
     return round(parsed, 2)
+
+
+def _optional_amount(value: Any) -> Optional[float]:
+    """Missing or unreadable amounts require correction, not a zero-cost assumption."""
+    if isinstance(value, bool):
+        return None
+    try:
+        amount = float(value)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return round(amount, 2) if math.isfinite(amount) and amount >= 0 else None
 
 
 def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
@@ -58,6 +69,7 @@ def _serialize_accounts(raw_accounts: Any) -> list[dict[str, Any]]:
         serialized.append(
             {
                 "id": _safe_str(acc.get("id"), ""),
+                "name": _safe_str(acc.get("name"), ""),
                 "type": _safe_str(acc.get("type", acc.get("name")), ""),
                 "balance": _safe_float(raw_balance, 0.0),
                 "limit": _safe_float(raw_limit, 0.0),
@@ -111,6 +123,9 @@ def serialize_applicant(applicant: CreditApplicant) -> str:
             _safe_str(getattr(applicant, "income_type", None), "salaried")
             or "salaried"
         ),
+        "monthly_expenses": _optional_amount(applicant.monthly_expenses),
+        "credit_limit": _optional_amount(applicant.credit_limit),
+        "total_debt": _optional_amount(applicant.total_debt),
         "housing_payment": _safe_float(
             getattr(applicant, "housing_payment", None), 0.0
         ),
@@ -171,8 +186,15 @@ def save_applicant_record(
         ):
             return False
 
+        # A manually imported file may end without a newline.
+        separator = ""
+        if target.exists() and target.stat().st_size:
+            with target.open("rb") as existing:
+                existing.seek(-1, os.SEEK_END)
+                if existing.read(1) not in (b"\n", b"\r"):
+                    separator = "\n"
         with target.open("a", encoding="utf-8") as handle:
-            handle.write(f"{cleaned_record}\n")
+            handle.write(f"{separator}{cleaned_record}\n")
             handle.flush()
             os.fsync(handle.fileno())
         return True
@@ -213,7 +235,7 @@ def load_applicant_records(
 
 
 def parse_applicant_records(raw_rows: list) -> tuple:
-    """US-M1-08: Parse raw rows back into CreditApplicant objects.
+    """US-M1-08: Return the latest readable revision per normalised applicant ID.
 
     Checks row integrity, casts types, recovers missing fields and logs
     rows that have to be skipped.
@@ -224,11 +246,12 @@ def parse_applicant_records(raw_rows: list) -> tuple:
     Returns:
         (list of CreditApplicant objects, list of skipped-row messages)
     """
-    applicants: list[CreditApplicant] = []
+    # Each append is a revision. Keep first-seen display order and latest values.
+    applicants: dict[str, CreditApplicant] = {}
     skipped: list[str] = []
 
     if not isinstance(raw_rows, list):
-        return applicants, ["raw_rows must be a list."]
+        return [], ["raw_rows must be a list."]
 
     for idx, row in enumerate(raw_rows, start=1):
         if not isinstance(row, str):
@@ -266,6 +289,9 @@ def parse_applicant_records(raw_rows: list) -> tuple:
             income_type=(
                 _safe_str(payload.get("income_type"), "salaried") or "salaried"
             ),
+            monthly_expenses=_optional_amount(payload.get("monthly_expenses")),
+            credit_limit=_optional_amount(payload.get("credit_limit")),
+            total_debt=_optional_amount(payload.get("total_debt")),
             housing_payment=_safe_float(payload.get("housing_payment"), 0.0),
             loan_payments=_safe_float(payload.get("loan_payments"), 0.0),
             card_balance=_safe_float(payload.get("card_balance"), 0.0),
@@ -292,6 +318,10 @@ def parse_applicant_records(raw_rows: list) -> tuple:
                 else []
             ),
         )
-        applicants.append(applicant)
+        previous = applicants.get(applicant_id)
+        if previous is not None and not applicant.score_history:
+            # An update from an older client can omit the monthly snapshots.
+            applicant.score_history = previous.score_history
+        applicants[applicant_id] = applicant
 
-    return applicants, skipped
+    return list(applicants.values()), skipped

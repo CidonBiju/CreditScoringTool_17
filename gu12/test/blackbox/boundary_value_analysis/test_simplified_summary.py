@@ -43,3 +43,13 @@ class TestSummaryBoundaries(unittest.TestCase):
                 self.assertEqual(generate_score_summary(575, factors),
                                  "Your credit score is 575. Your debt relative to your income "
                                  f"lowered your score by {text}.")
+
+    def test_decimal_ties_round_once_to_even_in_both_directions(self):
+        for amount, expected in ((2.6949, "2.69"), (2.695, "2.70"), (2.6951, "2.70"),
+                                 (0.385, "0.38"), (1.005, "1"), (1.015, "1.02")):
+            with self.subTest(amount=amount):
+                factors = {"top_positive": [("a", amount)], "top_negative": [("b", -amount)]}
+                text = generate_score_summary(630, factors)
+                unit = "point" if expected == "1" else "points"
+                self.assertIn(f"raised your score by {expected} {unit}.", text)
+                self.assertIn(f"lowered your score by {expected} {unit}.", text)
