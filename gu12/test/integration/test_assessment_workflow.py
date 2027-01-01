@@ -28,6 +28,20 @@ def prime():
     return person
 
 
+def run_menu_action(path, choice="0", *answers):
+    """Run one action. Early validation must not turn unused answers into menu choices."""
+    options = iter((choice, "0"))
+    replies = iter(answers)
+
+    def respond(prompt):
+        return next(options) if prompt.startswith("Select an option") else next(replies)
+
+    output = io.StringIO()
+    with patch("builtins.input", side_effect=respond), redirect_stdout(output):
+        run_main_menu(path)
+    return output.getvalue()
+
+
 class AssessmentWorkflow(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -43,14 +57,61 @@ class AssessmentWorkflow(unittest.TestCase):
         return people
 
     def menu(self, *answers):
-        output = io.StringIO()
-        with patch("builtins.input", side_effect=[*answers, "0"]), redirect_stdout(output):
-            run_main_menu(self.path)
-        self.assertIn("Goodbye.", output.getvalue())
-        return output.getvalue()
+        text = run_menu_action(self.path, *answers)
+        self.assertIn("Goodbye.", text)
+        return text
 
-    def assess(self, amount="", term=""):
-        return self.menu("4", "app-0012", amount, term)
+    def assess(self, amount="", term="", profile="1"):
+        # Option 4 asks for the weighting profile after the loan term.
+        return self.menu("4", "app-0012", amount, term, profile)
+
+    def test_assessment_uses_selected_weighting_profile(self):
+        self.save(applicant())
+        for choice, name, score in (("", "Conservative", 630), ("1", "Conservative", 630),
+                                    ("2", "High Risk", 685)):
+            with self.subTest(choice=choice):
+                text = self.assess(profile=choice)
+                self.assertIn(f"Score: {score} ", text)
+                self.assertIn(f"profile={name}", text)
+                self.assertNotIn("Unrecognised profile", text)
+
+    def test_high_risk_assessment_does_not_replace_conservative_history(self):
+        self.save(applicant())
+        self.assertIn("Score: 630 ", self.assess())
+        self.assertEqual(self.records()[0].score_history[0]["score"], 630)
+        before = self.path.read_bytes()
+        self.assertIn("Score: 685 ", self.assess(profile="2"))
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_card_balance_preview_matches_payoff_without_writing(self):
+        self.save(applicant())
+        before = self.path.read_bytes()
+        payoff = self.menu("5", "APP-0012", "C1")
+        preview = self.menu("9", "APP-0012", "", "", "", "0", "", "1")
+        self.assertIn("Simulated score: 714", payoff)
+        self.assertIn("Final score: 714", preview)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_preview_does_not_guess_how_to_split_a_new_card_total(self):
+        self.save(prime())
+        before = self.path.read_bytes()
+        preview = self.menu("9", "APP-0012", "", "", "", "75", "", "1")
+        self.assertIn("multiple open cards", preview)
+        self.assertNotIn("Final score:", preview)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_menu_history_alert_and_comparison_read_the_saved_assessment(self):
+        person = prime()
+        today = date.today()
+        previous = date(today.year - (today.month == 1), today.month - 1 or 12, 1)
+        person.score_history = [{"month": previous.strftime("%Y-%m"), "score": 840}]
+        self.save(person)
+        self.assertIn("Score: 817 ", self.assess())
+        before = self.path.read_bytes()
+        self.assertIn(" | 817 |", self.menu("6", "APP-0012", "2"))
+        self.assertIn("dropped by 23 points", self.menu("7", "APP-0012"))
+        self.assertIn("Bracket average: 817.00", self.menu("8", "APP-0012"))
+        self.assertEqual(self.path.read_bytes(), before)
 
     def test_invalid_loan_inputs_return_to_menu_without_a_decision_or_write(self):
         self.save(prime())
@@ -212,7 +273,7 @@ class AssessmentWorkflow(unittest.TestCase):
         self.assertIn("Warning: missing card details", text)
         self.assertEqual(self.records()[0].card_balance, 100)
         original = self.path.read_bytes()
-        result = self.menu("4", "APP-0012")
+        result = self.assess()
         self.assertIn("Financial validation failed", result)
         self.assertNotIn("Decision:", result)
         self.assertEqual(self.path.read_bytes(), original)
@@ -222,7 +283,9 @@ class AssessmentWorkflow(unittest.TestCase):
         self.path.write_text(row, encoding="utf-8")
         self.assess()
         self.assertEqual(load_applicant_records(self.path)[0], row)
-        self.assertEqual(self.records()[0].score_history[0]["score"], 817)
+        history = self.records()[0].score_history
+        self.assertTrue(history, "Assessment did not save a monthly score")
+        self.assertEqual(history[0]["score"], 817)
 
     def test_malformed_history_is_reported_and_left_untouched(self):
         person = prime()

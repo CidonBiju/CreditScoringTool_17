@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from gu12.test.integration.test_assessment_workflow import prime
+from gu12.test.integration.test_assessment_workflow import prime, run_menu_action
 from ingestion.applicant_storage import (
     load_applicant_records, parse_applicant_records, save_applicant_record, serialize_applicant,
 )
@@ -32,12 +32,10 @@ class AssessmentQuality(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "applicants.txt"
 
-    def menu(self, *inputs):
-        output = io.StringIO()
-        with patch("builtins.input", side_effect=[*inputs, "0"]), redirect_stdout(output):
-            run_main_menu(self.path)
-        self.assertIn("Goodbye.", output.getvalue())
-        return output.getvalue()
+    def menu(self, *answers):
+        text = run_menu_action(self.path, *answers)
+        self.assertIn("Goodbye.", text)
+        return text
 
     def add(self, **kwargs):
         return self.menu("1", "Example Person", "APP-0012", "35", *finances(**kwargs))
@@ -52,7 +50,15 @@ class AssessmentQuality(unittest.TestCase):
         return people[0]
 
     def assess(self):
-        return self.menu("4", "APP-0012", "5000", "24")
+        return self.menu("4", "APP-0012", "5000", "24", "1")
+
+    def update_option(self):
+        # A payoff simulation or a score preview cannot save an applicant edit.
+        for line in self.menu().splitlines():
+            number, _, label = line.partition(". ")
+            if number.isdigit() and label.startswith("Update financial details"):
+                return number
+        self.fail("Missing menu option to update and save financial details and accounts")
 
     def test_same_exact_dti_gets_same_risk_and_decision(self):
         for income, housing, loan in ((2000, 900, 269.90), (3000, 1400, 369.85)):
@@ -135,7 +141,7 @@ class AssessmentQuality(unittest.TestCase):
     def test_complete_missing_cards_under_original_id(self):
         self.assertIn("Warning: missing card details", self.add(include_card=False))
         self.assertIn("Updated applicant APP-0012", self.menu(
-            "5", " app-0012 ", *finances(expenses="605.20"), "yes"))
+            self.update_option(), " app-0012 ", *finances(expenses="605.20"), "yes"))
         self.assertEqual(len(load_applicant_records(self.path)), 2)
         self.assertIn("605.20", self.menu("3", "APP-0012"))
         self.assertIn("Decision:", self.assess())
@@ -148,7 +154,7 @@ class AssessmentQuality(unittest.TestCase):
         person.public_records = [{"type": "CCJ", "date": "2024-01-01", "satisfied": True}]
         person.searches = [{"date": "2025-05-01", "kind": "soft"}]
         self.save(person)
-        self.menu("5", "APP-0012", *finances(payments=()), "yes")
+        self.menu(self.update_option(), "APP-0012", *finances(payments=()), "yes")
         result = self.latest()
         self.assertEqual(len(result.accounts), 1)
         for field in ("name", "age", "applicant_id", "public_records", "searches",
@@ -158,9 +164,10 @@ class AssessmentQuality(unittest.TestCase):
     def test_cancelled_invalid_and_unknown_edits_leave_file_intact(self):
         self.save(prime())
         before = self.path.read_bytes()
-        self.assertIn("not found", self.menu("5", "APP-9999"))
-        self.assertIn("cancel", self.menu("5", "APP-0012", *finances(), "no").lower())
-        self.assertIn("Financial validation failed", self.menu("5", "APP-0012", *finances(limit="0")))
+        update = self.update_option()
+        self.assertIn("not found", self.menu(update, "APP-9999"))
+        self.assertIn("cancel", self.menu(update, "APP-0012", *finances(), "no").lower())
+        self.assertIn("Financial validation failed", self.menu(update, "APP-0012", *finances(limit="0")))
         self.assertEqual(before, self.path.read_bytes())
 
     def test_no_payments_due_does_not_imply_complete_history(self):
@@ -218,7 +225,7 @@ class AssessmentQuality(unittest.TestCase):
     def test_interrupted_update_keeps_last_good_record(self):
         self.save(prime())
         before = self.path.read_bytes()
-        answers = ["5", "APP-0012", "3000", EOFError(), "0"]
+        answers = [self.update_option(), "APP-0012", "3000", EOFError(), "0"]
         with patch("builtins.input", side_effect=answers), redirect_stdout(io.StringIO()):
             run_main_menu(self.path)
         self.assertEqual(self.path.read_bytes(), before)
