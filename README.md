@@ -13,7 +13,7 @@ This Python console application takes an applicant’s financial details, calcul
 | Ashvin | Applicant input and storage | [ingestion](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/ingestion/) | [am1485](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/am1485/test/) |
 | Himesh | Financial metrics | [metrics](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/metrics/financial_metrics.py) | [hrm22](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/hrm22/test/) |
 | Gokul | Credit scoring | [scoring](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/scoring/credit_scoring.py) | [gu12](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/gu12/test/) |
-| Cidon | Risk and lending decisions | [decision](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/decision/risk_decision.py) | [239061722_cidon](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/) |
+| Cidon | Risk and lending decisions | [decision](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/decision/risk_decision.py) | [cb712](cb712/test/) |
 
 ## Lab setup
 
@@ -37,7 +37,7 @@ If the lab uses `python3` or the Windows `py` launcher, use the command that sel
 Python compiles modules automatically. To check all application and test files before starting, run the first command below. A successful quiet compilation produces no output.
 
 ```sh
-python -m compileall -q main.py ingestion metrics scoring decision am1485 hrm22 gu12 239061722_cidon
+python -m compileall -q main.py ingestion metrics scoring decision am1485 hrm22 gu12 cb712
 python main.py
 ```
 
@@ -153,7 +153,7 @@ Each of the 36 story IDs links to its GitHub issue. Function names open the corr
 
 ### M4 · Risk and lending decisions · Cidon
 
-[Source](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/decision/) · [Tests in `239061722_cidon`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/)
+[Source](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/decision/) · [Tests in `cb712`](cb712/test/)
 
 | Story | Function | Purpose |
 | --- | --- | --- |
@@ -201,18 +201,18 @@ The following results were reproduced from a freshly extracted ZIP of [main at 8
 | Ashvin · `am1485` | 49 | 81 | 0 | 130 / 130 |
 | Himesh · `hrm22` | 184 | 435 | 0 | 619 / 619 |
 | Gokul · `gu12` | 109 | 74 | 61 | 244 / 244 |
-| Cidon · `239061722_cidon` | 52 | 29 | 0 | 81 / 81 |
+| Cidon · `cb712` | 52 | 29 | 0 | 81 / 81 |
 | **Total** | **394** | **619** | **61** | **1,074 / 1,074** |
 
 ### Run one package or the integration checks
 
-Choose one command. Keep `-t .` so Python resolves imports from the project root. Cidon’s university username is `cb712`. His test folder on disk is `239061722_cidon`, so use the exact path below.
+Choose one command. Keep `-t .` so Python resolves imports from the project root.
 
 ```sh
 python -m unittest discover -s am1485 -t . -v
 python -m unittest discover -s hrm22 -t . -v
 python -m unittest discover -s gu12 -t . -v
-python -m unittest discover -s 239061722_cidon -t . -v
+python -m unittest discover -s cb712 -t . -v
 python -m unittest discover -s gu12/test/integration -t . -v
 ```
 
@@ -317,24 +317,24 @@ python -m unittest discover -s gu12/test/whitebox/symbolic_execution -t . -v
 <summary>Cidon · Risk and lending decisions · commands and results</summary>
 
 ```sh
-python -m unittest discover -s 239061722_cidon/test/blackbox -t . -v
-python -m unittest discover -s 239061722_cidon/test/whitebox -t . -v
-python -m unittest discover -s 239061722_cidon/test/blackbox/boundary_value -t . -v
-python -m unittest discover -s 239061722_cidon/test/blackbox/random_based -t . -v
-python -m unittest discover -s 239061722_cidon/test/blackbox/specification -t . -v
-python -m unittest discover -s 239061722_cidon/test/whitebox/concolic -t . -v
-python -m unittest discover -s 239061722_cidon/test/whitebox/control_flow -t . -v
-python -m unittest discover -s 239061722_cidon/test/whitebox/symbolic_execution -t . -v
+python -m unittest discover -s cb712/test/blackbox -t . -v
+python -m unittest discover -s cb712/test/whitebox -t . -v
+python -m unittest discover -s cb712/test/blackbox/boundary_value -t . -v
+python -m unittest discover -s cb712/test/blackbox/random_based -t . -v
+python -m unittest discover -s cb712/test/blackbox/specification -t . -v
+python -m unittest discover -s cb712/test/whitebox/concolic -t . -v
+python -m unittest discover -s cb712/test/whitebox/control_flow -t . -v
+python -m unittest discover -s cb712/test/whitebox/symbolic_execution -t . -v
 ```
 
 | Group | Test directory | Passed | Coverage of `decision` |
 | --- | --- | ---: | ---: |
-| Black-box | [`boundary_value`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/blackbox/boundary_value/) | 23 | 78.2% |
-| Black-box | [`random_based`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/blackbox/random_based/) | 9 | 73.5% |
-| Black-box | [`specification`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/blackbox/specification/) | 20 | 83.0% |
-| White-box | [`concolic`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/whitebox/concolic/) | 9 | 13.8% |
-| White-box | [`control_flow`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/whitebox/control_flow/) | 10 | 92.2% |
-| White-box | [`symbolic_execution`](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/whitebox/symbolic_execution/) | 10 | 75.7% |
+| Black-box | [`boundary_value`](cb712/test/blackbox/boundary_value/) | 23 | 78.2% |
+| Black-box | [`random_based`](cb712/test/blackbox/random_based/) | 9 | 73.5% |
+| Black-box | [`specification`](cb712/test/blackbox/specification/) | 20 | 83.0% |
+| White-box | [`concolic`](cb712/test/whitebox/concolic/) | 9 | 13.8% |
+| White-box | [`control_flow`](cb712/test/whitebox/control_flow/) | 10 | 92.2% |
+| White-box | [`symbolic_execution`](cb712/test/whitebox/symbolic_execution/) | 10 | 75.7% |
 
 </details>
 
@@ -378,7 +378,7 @@ For another technique, copy the directory after `-s` from the relevant command a
 Cidon also provides function-level measurement scripts. Run the following for US-M4-01 and substitute `02` through `09` for the other decision stories. These scripts use their own statement and branch counts.
 
 ```sh
-python -m 239061722_cidon.test.measure_us_m4_01
+python -m cb712.test.measure_us_m4_01
 ```
 
 ## Evidence
@@ -390,7 +390,7 @@ Use the linked tests for individual inputs and assertions. For symbolic and conc
 | Ashvin · ingestion | [Symbolic and concolic analysis](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/am1485/symbolic_concolic_research.md) · [Concolic results](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/am1485/concolic_tests.txt) · [Mutation](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/am1485/mutation.txt) · [Coverage](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/am1485/coverage.txt) |
 | Himesh · metrics | [Category partition specifications and tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/hrm22/test/blackbox/category_partition/) · [Symbolic tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/hrm22/test/whitebox/symbolic_execution/) · [Concolic tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/hrm22/test/whitebox/concolic/) |
 | Gokul · scoring | [Story evidence and available trees](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/evidence/gu12/) · [Symbolic tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/gu12/test/whitebox/symbolic_execution/) · [Concolic tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/gu12/test/whitebox/concolic/) |
-| Cidon · decision | [First story verification](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/us-m4-01/verification.txt) · [Decision summary analysis](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/us-m4-09/symbolic.md) · [Concolic tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/239061722_cidon/test/whitebox/concolic/) |
+| Cidon · decision | [Symbolic trees and test cases](evidence/cb712/symbolic-execution.md) · [First story verification](evidence/cb712/us-m4-01/verification.txt) · [Decision summary analysis](evidence/cb712/us-m4-09/symbolic.md) · [Concolic tests](cb712/test/whitebox/concolic/) |
 | Cross-module checks | [Integration tests](https://github.com/CidonBiju/CreditScoringTool_17/tree/main/gu12/test/integration/) · [Defect reproductions](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/gu12/integration-testing-defects.md) · [Assessment checks](https://github.com/CidonBiju/CreditScoringTool_17/blob/main/evidence/gu12/assessment-quality.md) |
 
 ## Troubleshooting

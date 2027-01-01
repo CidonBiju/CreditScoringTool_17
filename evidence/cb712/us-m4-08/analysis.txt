@@ -53,4 +53,4 @@ Combined             306     307       18/18     30/30
 Coverage is scoped to make_lending_decision. Integration cases use
 the upstream functions with synthetic inputs. The boundary suite checks
 one penny either side of the 40% debt threshold and GBP 1,000 limit.
-Run python -B -m 239061722_cidon.test.measure_us_m4_08 at the root.
+Run python -B -m cb712.test.measure_us_m4_08 at the root.

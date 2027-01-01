@@ -1,16 +1,18 @@
 # Module 4 · Symbolic execution
 
-These trees group the concrete solutions in the [symbolic tests](../239061722_cidon/test/whitebox/symbolic_execution) by shared constraints in [risk_decision.py](../decision/risk_decision.py). Read left to right. Conditions on a path hold together. Blue boxes are constraints and green boxes give outcomes. Each P number links a leaf to its rows below. Multiple rows can reach one leaf. Only the tested domain is shown. The diagrams summarise manual symbolic execution, without claiming exhaustive program coverage.
+These trees group the concrete solutions in the [symbolic tests](../../cb712/test/whitebox/symbolic_execution) by shared constraints in [risk_decision.py](../../decision/risk_decision.py). Read from top to bottom. Diamonds split the tested inputs into True and False branches. Rounded boxes show calculations or results. Conditions along a path hold together. Each P number links a leaf to its rows below. Multiple rows can reach one leaf. Only the tested domain is shown. The diagrams summarise manual symbolic execution, without claiming exhaustive program coverage.
 
 ## US-M4-01 · Risk classification
 
 ![Risk classification symbolic paths](us-m4-01/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-01/symbolic.drawio)
+
 S = score, D = debt-to-income %, U = utilisation %, E = severe events. W counts D ≥ 40 and known U ≥ 75.
 
 Valid profiles only. An unknown utilisation adds no warning but prevents Prime. The score and warning checks are grouped by their resulting risk tier.
 
-[test_us_m4_01.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_01.py) · 10 cases
+[test_us_m4_01.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_01.py) · 10 cases
 
 | Path | Conditions | S, D, U, E | Outcome |
 |---|---|---|---|
@@ -29,11 +31,13 @@ Valid profiles only. An unknown utilisation adds no warning but prevents Prime. 
 
 ![Lending input validation symbolic paths](us-m4-02/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-02/symbolic.drawio)
+
 S = score, R = request, A = amount, T = months, P = purpose. Failed fields add errors. A non-dictionary ends validation.
 
 The six paths vary one or more fields from a valid £1,000 request for 12 months with purpose Car. Valid scores are integers from 300 to 850. Amount must be positive and finite, term a positive integer and purpose non-blank text. All unmentioned fields pass.
 
-[test_us_m4_02.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_02.py) · 6 cases
+[test_us_m4_02.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_02.py) · 6 cases
 
 | Path | Conditions | S, A, T, P or S, R | Outcome |
 |---|---|---|---|
@@ -48,11 +52,13 @@ The six paths vary one or more fields from a valid £1,000 request for 12 months
 
 ![Manual review symbolic paths](us-m4-03/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-03/symbolic.drawio)
+
 S = score, C = category, M = metrics, U = utilisation, N = over-limit count. Reasons accumulate. A missing profile ends the checks.
 
 The baseline uses score 750, Prime, a valid loan, a clean profile, utilisation 25% and no over-limit accounts. Each branch shows changes from that baseline. The test checks both the flag and the ordered reasons. A missing key differs from a present key with value None.
 
-[test_us_m4_03.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_03.py) · 7 cases
+[test_us_m4_03.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_03.py) · 7 cases
 
 | Path | Conditions | Changes from baseline | Outcome |
 |---|---|---|---|
@@ -68,11 +74,13 @@ The baseline uses score 750, Prime, a valid loan, a clean profile, utilisation 2
 
 ![Maximum loan amount symbolic paths](us-m4-04/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-04/symbolic.drawio)
+
 I = monthly income, D = debt-to-income %, m = adjusted months, K = cap. X = I × m. Each (tier, D) pair tests both thresholds.
 
 For whole pounds, the first income reaching £500 is ceil(500/m). The last income below the cap is floor((K − 1)/m). Test each boundary and its outside neighbour. High Risk and DTI ≥ 60 return zero before this calculation and are outside these symbolic cases. Non-capped amounts are rounded down to pennies.
 
-[test_us_m4_04.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_04.py) · 24 cases
+[test_us_m4_04.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_04.py) · 24 cases
 
 | Path | Conditions | Tier, I, D | Outcome |
 |---|---|---|---|
@@ -105,11 +113,13 @@ For whole pounds, the first income reaching £500 is ceil(500/m). The last incom
 
 ![Recommended interest rate symbolic paths](us-m4-05/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-05/symbolic.drawio)
+
 A = amount in pounds, T = whole months. Each leaf gives annual rates for T ≤ 36, 37–60 and T > 60, in that order.
 
 The base rates are 5%, 8%, 13% and 20%. Add 0, 0.50 or 1.00 percentage points for amount, then 0, 0.75 or 1.50 for term. The tests take the smallest positive penny and month in each interval. The High Risk rate is indicative only.
 
-[test_us_m4_05.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_05.py) · 36 cases
+[test_us_m4_05.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_05.py) · 36 cases
 
 | Path | Conditions | Tier, A, T | Outcome |
 |---|---|---|---|
@@ -154,11 +164,13 @@ The base rates are 5%, 8%, 13% and 20%. Add 0, 0.50 or 1.00 percentage points fo
 
 ![Repayment affordability symbolic paths](us-m4-06/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-06/symbolic.drawio)
+
 I = monthly income, C = existing commitments, P = new payment. Q = 100 × (C + P) / I. Only Q below 40 is affordable.
 
 In pence the smallest payment reaching threshold k is ceil(kI/100) − C. Each income pair tests that payment and one penny less for k = 40, 60 and 100. Two additional cases start with commitments at or above income.
 
-[test_us_m4_06.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_06.py) · 20 cases
+[test_us_m4_06.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_06.py) · 20 cases
 
 | Path | Conditions | I, C, P in GBP | Outcome |
 |---|---|---|---|
@@ -187,11 +199,13 @@ In pence the smallest payment reaching threshold k is ceil(kI/100) − C. Each i
 
 ![Loan request suitability symbolic paths](us-m4-07/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-07/symbolic.drawio)
+
 R = request, L = borrowing limit, I = income. For Near Prime at 10% DTI in these tests, L = 8I. The payment is affordable.
 
 In pence the first eligible income is ceil(R/8). Each request tests this income and one penny below it. The symbolic suite fixes affordability to true and uses positive, uncapped limits. Zero limits and unaffordable payments are outside this slice.
 
-[test_us_m4_07.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_07.py) · 8 cases
+[test_us_m4_07.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_07.py) · 8 cases
 
 | Path | Conditions | R, I, L | Outcome |
 |---|---|---|---|
@@ -208,11 +222,13 @@ In pence the first eligible income is ceil(R/8). Each request tests this income 
 
 ![Final lending decision symbolic paths](us-m4-08/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-08/symbolic.drawio)
+
 R = review required, H = High Risk, A = affordable, S = suitable. Unchecked flags can take either value.
 
 The tests enumerate all 16 Boolean assignments using Near Prime when H is false. The review flag agrees with the presence of reasons. Review takes precedence over the other flags.
 
-[test_us_m4_08.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_08.py) · 16 cases
+[test_us_m4_08.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_08.py) · 16 cases
 
 | Path | Conditions | H, R, A, S | Outcome |
 |---|---|---|---|
@@ -237,11 +253,13 @@ The tests enumerate all 16 Boolean assignments using Near Prime when H is false.
 
 ![Decision explanation and offer symbolic paths](us-m4-09/symbolic.png)
 
+[Edit this tree in draw.io](us-m4-09/symbolic.drawio)
+
 D = decision, R = non-empty list of non-blank reasons, T = valid terms. Only approval reads the amount, rate and term.
 
 The tests cross four decision values with two reason states and two term states. Valid terms mean £1, 0% and one month in this suite. Invalid terms use an empty dictionary. See also the original [Mermaid tree](us-m4-09/symbolic.md).
 
-[test_us_m4_09.py](../239061722_cidon/test/whitebox/symbolic_execution/test_us_m4_09.py) · 16 cases
+[test_us_m4_09.py](../../cb712/test/whitebox/symbolic_execution/test_us_m4_09.py) · 16 cases
 
 | Path | Conditions | D, R valid, T valid | Outcome |
 |---|---|---|---|

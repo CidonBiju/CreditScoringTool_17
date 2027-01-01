@@ -41,5 +41,5 @@ Symbolic                 16      20/24       20/30
 Concolic                  6      20/24       20/30
 Combined                321      24/24       30/30
 
-Run python -B -m 239061722_cidon.test.measure_us_m4_09 from the root.
+Run python -B -m cb712.test.measure_us_m4_09 from the root.
 See symbolic.md for the execution tree and verification.txt for traces.

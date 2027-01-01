@@ -37,7 +37,7 @@ Entry -> 1. Error and each outcome lead to a common exit.
 12 binary predicates including short circuits give complexity 13.
 Eight validation failures and five normal outcomes form the basis.
 The measurement script verifies independence by binary edge-vector rank.
-Run from the root with python -m 239061722_cidon.test.measure_us_m4_07
+Run from the root with python -m cb712.test.measure_us_m4_07
 
 Technique          Subtests  Calls  Statements  Branches
 Specification          6       6       17/20     16/24
