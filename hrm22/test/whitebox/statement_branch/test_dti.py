@@ -46,6 +46,12 @@ class TestCalculateDtiStatementBranch(unittest.TestCase):
     def test_salaried_no_debt(self):
         self.assertEqual(calculate_dti(1000, "salaried", 0, 0, 0, 0), 0.0)
 
+    # Branch: monthly_debt_payments rejects a negative minimum payment
+    def test_card_min_payment_negative(self):
+        with self.assertRaises(ValueError):
+            calculate_dti(1000, "salaried", 0, 0, 0, -1)
+
+
     # Branch: dti > 100 True
     def test_dti_capped_at_100(self):
         self.assertEqual(calculate_dti(1000, "salaried", 1500, 0, 0, 0),
